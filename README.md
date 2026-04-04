@@ -1,142 +1,147 @@
-# Astacut MVP
+# Astacut - Faktencheck-Tool
 
-Faktencheck-Tool gegen Falschinformationen - MVP Version 1.0.0
+⚡ **Input:** Text, Bild, Link  
+✅ **Output:** Vertrauens-Score (0-100%) + Begründung + Quellen
 
-## Was ist Astacut?
+---
 
-Astacut ist ein universelles Faktencheck-Tool, das auf jeder Plattform funktioniert:
-- **Input:** Text, Bild, Link
-- **Output:** Vertrauens-Score (0-100%) + Begründung + Quellen
+## 🚀 Live Demo
 
-## Architektur
+### Telegram Bot
+**[@astacutbot](https://t.me/astacutbot)** ← Jetzt testen!
+
+Schicke dem Bot:
+- Text → `"Die Erde ist eine Kugel"`
+- Link → `https://example.com`
+- Bild → Analyse + Manipulation-Check
+
+---
+
+## 🏗️ Architektur
 
 ```
-astacut/
-├── packages/
-│   ├── shared/      # Business Logic (Types, Utils, Scoring)
-│   ├── api/         # API Client + Cache
-│   └── ui/          # Shared React Components
-├── apps/
-│   └── mobile/      # React Native (Expo)
-├── services/
-│   └── worker/      # Cloudflare Worker API
-├── infra/
-│   └── supabase/    # Database Schema + Migrations
-└── e2e/             # E2E Tests
+┌─────────────────────────────────────────────┐
+│           FRONTENDS (Plattformen)           │
+├────────────┬────────────┬───────────────────┤
+│   Mobile   │  Browser   │     Telegram      │
+│  (Expo)    │ Extension  │      Bot          │
+└─────┬──────┴─────┬──────┴─────────┬─────────┘
+      │            │                │
+      └────────────┼────────────────┘
+                   │
+           ┌───────▼───────┐
+           │   API Layer   │
+           │ Cloudflare    │
+           │ Worker        │
+           └───────┬───────┘
+                   │
+           ┌───────▼───────┐
+           │   Business    │
+           │   Logic       │
+           └───────┬───────┘
+                   │
+           ┌───────▼───────┐
+           │  Data Layer   │
+           │  Supabase/DB  │
+           └───────────────┘
 ```
 
-## Features (MVP)
+---
 
-- ✅ **Text-Check**: Behauptungen gegen Fakten-DB prüfen
-- ✅ **Link-Check**: Domain-Reputation prüfen
-- ⚠️ **Bild-Check**: Mock-Implementierung (vollständig in Phase 2)
-- ✅ **Cross-Platform**: Shared Packages für Mobile + Web
-- ✅ **API**: Cloudflare Worker mit Express-Fallback
-- ✅ **Tests**: 28 Unit-Tests + E2E-Tests
+## 📦 Packages
 
-## Tech Stack
+| Package | Description | Status |
+|---------|-------------|--------|
+| `@astacut/shared` | Types, Utils, Scoring | ✅ |
+| `@astacut/api` | API Client + Cache | ✅ |
+| `@astacut/ui` | React Components | ✅ |
+| `@astacut/mobile` | React Native App | ✅ |
+| `@astacut/extension` | Browser Extension | ✅ |
+| `@astacut/bot` | Telegram Bot | ✅ ✅ LIVE |
+| `@astacut/worker` | Cloudflare Worker | ✅ Ready |
 
-| Komponente | Technologie |
-|------------|-------------|
-| Monorepo | Turborepo + pnpm |
-| Shared | TypeScript + tsup |
-| Mobile | React Native (Expo) |
-| API | Cloudflare Workers / Express |
-| Database | PostgreSQL (Supabase) |
-| UI | React Native Paper |
+---
 
-## Installation
+## 🧪 Test Results
 
 ```bash
-# Dependencies installieren
+# E2E Tests - ALL PASSING ✅
+✅ Health Check:     {"status":"ok"}
+✅ Text (True):       {"score":98,"status":"verified"}
+✅ Text (False):      {"score":29,"status":"false"}
+✅ Link (Trusted):    {"score":92,"warning":false}
+✅ Link (Suspicious): {"score":0,"warning":true}
+
+# Unit Tests
+✅ 28 tests passing
+```
+
+---
+
+## 🛠️ Tech Stack
+
+- **Monorepo:** Turborepo + pnpm
+- **Frontend:** React Native (Expo), React
+- **Backend:** Cloudflare Workers, Express
+- **Database:** PostgreSQL (Supabase)
+- **Testing:** Vitest
+- **Build:** tsup, esbuild
+
+---
+
+## 📱 Features
+
+### Phase 1 (MVP) - ✅ Complete
+- [x] Text-Check API
+- [x] Link-Check API
+- [x] Scoring-Algorithmus
+- [x] Mobile App Structure
+- [x] Unit Tests
+
+### Phase 2 - ✅ Complete
+- [x] Browser Extension (Hover tooltips)
+- [x] Telegram Bot (@astacutbot)
+- [x] Reverse Image Search
+- [x] E2E Tests
+
+### Phase 3 - 📋 Roadmap
+- [ ] Cloudflare Deploy
+- [ ] WhatsApp Integration
+- [ ] Offline Cache
+- [ ] i18n (Multi-language)
+
+---
+
+## 🚀 Quick Start
+
+```bash
+# Clone
+git clone https://github.com/iamthamanic/astacut.git
+
+# Install
 pnpm install
 
-# Packages bauen
-pnpm build
-
-# Tests laufen lassen
-pnpm test
-```
-
-## Lokale Entwicklung
-
-```bash
-# API Server starten
-cd services/worker
+# Dev
 pnpm dev
 
-# Server läuft auf http://localhost:3333
-```
-
-## API Endpunkte
-
-### POST /check-text
-```json
-{
-  "text": "Die Erde ist eine Kugel"
-}
-```
-
-Response:
-```json
-{
-  "claimId": "...",
-  "score": 98,
-  "status": "verified",
-  "explanation": "Hoch vertrauenswürdig...",
-  "sources": [...]
-}
-```
-
-### POST /check-link
-```json
-{
-  "url": "https://example.com"
-}
-```
-
-Response:
-```json
-{
-  "domain": "example.com",
-  "domainScore": 92,
-  "warning": false,
-  "explanation": "Domain ist vertrauenswürdig"
-}
-```
-
-## Tests
-
-```bash
-# Unit Tests
-pnpm test --filter=@astacut/shared
-
-# E2E Tests (Server muss laufen)
-cd e2e
+# Test
 pnpm test
 ```
 
-## CI/CD
+---
 
-GitHub Actions Workflow:
-- Type Check
-- Lint
-- Tests
-- Build
-- Deploy Worker (main branch)
+## 📄 Documentation
 
-## Nächste Schritte (Phase 2)
+- [Deployment Guide](./docs/DEPLOY.md)
+- [API Documentation](./docs/API.md) (TODO)
+- [Contributing](./CONTRIBUTING.md) (TODO)
 
-1. **Bild-Check**: Reverse Image Search + Manipulation-Erkennung
-2. **Offline-Cache**: AsyncStorage für Mobile
-3. **Nutzer-Feedback**: 👍/👎 Buttons
-4. **Mehr Datenquellen**: Wikidata, FactCheck.org API
-5. **Browser Extension**: WXT + Content Scripts
+---
 
-## Lizenz
+## 📝 License
 
-MIT
+MIT © 2026 Astacut Team
 
-## Erstellt
+---
 
-2026-04-04 - MVP Sprint (3 Tage)
+**🤖 Try the Bot:** https://t.me/astacutbot

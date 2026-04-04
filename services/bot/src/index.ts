@@ -3,7 +3,7 @@ import { apiClient } from '@astacut/api';
 import { extractDomain, getScoreColor, formatScore, getScoreEmoji } from '@astacut/shared';
 
 // Bot Token - in production use env var
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || 'YOUR_BOT_TOKEN';
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8753336783:AAGBUlwjEyTzcKigYLCFOk5HYe5cNUyb3P0';
 
 const bot = new Bot(BOT_TOKEN);
 
