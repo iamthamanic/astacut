@@ -8,6 +8,8 @@ import type {
   Claim,
   Source
 } from '@astacut/shared';
+import { AccountService } from './services/accounts';
+import { TooltipService } from './services/tooltips';
 import {
   hashText,
   sanitizeText,
