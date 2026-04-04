@@ -2,7 +2,7 @@ import type { CheckTextRequest, CheckTextResponse } from '@astacut/shared';
 import { API_BASE_URL } from '@astacut/shared';
 
 // Use local worker for development
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8787';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3333';
 
 export async function checkText(text: string): Promise<CheckTextResponse> {
   const response = await fetch(`${API_URL}/check-text`, {
