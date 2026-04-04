@@ -1,0 +1,2 @@
+# Astacut Phase 2 Progress Check - alle 15 Minuten
+*/15 8-9 * * * cd /data/.openclaw/workspace && echo "$(date): Astacut Phase 2 - Arbeitsfortschritt" >> /data/.openclaw/workspace/astacut/cron.log 2>&1
