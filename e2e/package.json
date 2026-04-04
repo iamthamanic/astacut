@@ -1,0 +1,14 @@
+{
+  "name": "@astacut/e2e",
+  "version": "1.0.0",
+  "description": "E2E Tests for Astacut",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "vitest": "^1.3.0"
+  }
+}

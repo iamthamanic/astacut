@@ -1,0 +1,71 @@
+// Core Types for Astacut
+
+export interface Source {
+  id: string;
+  name: string;
+  url: string | null;
+  reliabilityScore: number;
+  publishedAt: string | null;
+}
+
+export interface Claim {
+  id: string;
+  textContent: string;
+  category: string | null;
+  verifiedStatus: 'true' | 'false' | 'unknown' | 'misleading';
+  confidenceScore: number;
+  firstSeenAt: string;
+  updatedAt: string;
+  sources: Source[];
+}
+
+export interface CheckTextRequest {
+  text: string;
+  language?: string;
+}
+
+export interface CheckTextResponse {
+  claimId: string;
+  score: number;
+  status: 'verified' | 'false' | 'unknown' | 'misleading';
+  explanation: string;
+  sources: Source[];
+  similarClaims: Claim[];
+}
+
+export interface CheckImageRequest {
+  imageUrl?: string;
+  imageBase64?: string;
+}
+
+export interface CheckImageResponse {
+  imageId: string;
+  score: number;
+  status: 'known_fake' | 'known_real' | 'unknown' | 'modified';
+  explanation: string;
+  originalContext?: string;
+  firstSeen?: string;
+  sources: Source[];
+}
+
+export interface CheckLinkRequest {
+  url: string;
+}
+
+export interface CheckLinkResponse {
+  domain: string;
+  domainScore: number;
+  pageTitle?: string;
+  pageDescription?: string;
+  warning: boolean;
+  explanation: string;
+}
+
+export type TrustLevel = 'low' | 'medium' | 'high' | 'unknown';
+
+export const getTrustLevel = (score: number): TrustLevel => {
+  if (score >= 70) return 'high';
+  if (score >= 30) return 'medium';
+  if (score >= 0) return 'low';
+  return 'unknown';
+};

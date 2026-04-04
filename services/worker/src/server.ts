@@ -1,0 +1,170 @@
+// Simple Express server for local testing
+// This mimics the Cloudflare Worker API
+
+import express from 'express';
+import cors from 'cors';
+import {
+  hashText,
+  sanitizeText,
+  extractDomain,
+  calculateTextScore,
+  calculateDomainScore,
+  getScoreExplanation,
+  getTrustLevelLabel,
+  getScoreColor
+} from '@astacut/shared';
+
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+
+// Mock data store - Keys are text hashes
+const MOCK_CLAIMS = new Map([
+  ['00004f9138c7', {
+    id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    textContent: 'Die Erde ist eine Kugel',
+    category: 'science',
+    verifiedStatus: 'true',
+    confidenceScore: 99,
+    firstSeenAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+    sources: [{
+      id: 'src1',
+      name: 'Wikipedia',
+      url: 'https://en.wikipedia.org/wiki/Earth',
+      reliabilityScore: 95,
+      publishedAt: '2024-01-01T00:00:00Z'
+    }]
+  }],
+  ['0000651376a8', {
+    id: 'c3d4e5f6-g7h8-9012-ijkl-mn3456789012',
+    textContent: 'Impfungen verursachen Autismus',
+    category: 'health',
+    verifiedStatus: 'false',
+    confidenceScore: 5,
+    firstSeenAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+    sources: [{
+      id: 'src2',
+      name: 'WHO',
+      url: 'https://www.who.int/news-room/fact-sheets/detail/vaccines-and-autism',
+      reliabilityScore: 95,
+      publishedAt: '2024-01-01T00:00:00Z'
+    }]
+  }],
+  ['0000149360fa', {
+    id: 'd4e5f6g7-h8i9-0123-jklm-no4567890123',
+    textContent: '5G-Technologie verbreitet Viren',
+    category: 'technology',
+    verifiedStatus: 'false',
+    confidenceScore: 3,
+    firstSeenAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+    sources: [{
+      id: 'src3',
+      name: 'Bundesnetzagentur',
+      url: 'https://www.bundesnetzagentur.de',
+      reliabilityScore: 92,
+      publishedAt: '2024-01-01T00:00:00Z'
+    }]
+  }]
+]);
+
+const MOCK_DOMAINS = new Map([
+  ['wikipedia.org', { trustScore: 92, reportCount: 0 }],
+  ['nasa.gov', { trustScore: 98, reportCount: 0 }],
+  ['who.int', { trustScore: 95, reportCount: 0 }],
+  ['factcheck.org', { trustScore: 90, reportCount: 0 }],
+  ['fake-news-site.com', { trustScore: 15, reportCount: 45 }],
+  ['conspiracy-blog.net', { trustScore: 10, reportCount: 120 }],
+  ['viral-hoax.org', { trustScore: 8, reportCount: 89 }]
+]);
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Check text endpoint
+app.post('/check-text', (req, res) => {
+  const { text } = req.body;
+  
+  if (!text || text.length < 10) {
+    return res.status(400).json({ error: 'Text too short' });
+  }
+
+  const sanitizedText = sanitizeText(text);
+  const textHash = hashText(sanitizedText);
+  
+  // Look up in mock database
+  const knownClaim = MOCK_CLAIMS.get(textHash);
+  const similarClaims = knownClaim ? [knownClaim] : [];
+  
+  // Calculate score
+  const scoring = calculateTextScore(sanitizedText, similarClaims);
+  
+  const response = {
+    claimId: knownClaim?.id || crypto.randomUUID(),
+    score: scoring.score,
+    status: scoring.score >= 70 ? 'verified' : scoring.score <= 30 ? 'false' : 'unknown',
+    explanation: getScoreExplanation(scoring.score),
+    sources: knownClaim?.sources || [],
+    similarClaims: similarClaims.slice(0, 3)
+  };
+
+  res.json(response);
+});
+
+// Check link endpoint
+app.post('/check-link', (req, res) => {
+  const { url } = req.body;
+  
+  if (!url) {
+    return res.status(400).json({ error: 'URL required' });
+  }
+
+  const domain = extractDomain(url);
+  
+  if (!domain) {
+    return res.status(400).json({ error: 'Invalid URL' });
+  }
+
+  // Calculate domain score
+  const scoring = calculateDomainScore(domain, MOCK_DOMAINS);
+  
+  const response = {
+    domain,
+    domainScore: scoring.score,
+    pageTitle: undefined,
+    pageDescription: undefined,
+    warning: scoring.score < 30,
+    explanation: scoring.reasons.join('. ')
+  };
+
+  res.json(response);
+});
+
+// Check image endpoint
+app.post('/check-image', (req, res) => {
+  const { imageUrl, imageBase64 } = req.body;
+  
+  if (!imageUrl && !imageBase64) {
+    return res.status(400).json({ error: 'Image URL or base64 required' });
+  }
+
+  // Mock image check
+  const response = {
+    imageId: crypto.randomUUID(),
+    score: 50,
+    status: 'unknown',
+    explanation: 'Bildanalyse in MVP noch nicht implementiert. Verwende Text- oder Link-Check.',
+    sources: []
+  };
+
+  res.json(response);
+});
+
+const PORT = process.env.PORT || 3333;
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Astacut API running on http://0.0.0.0:${PORT}`);
+});

@@ -1,0 +1,24 @@
+{
+  "name": "astacut",
+  "version": "1.0.0",
+  "description": "Faktencheck-Tool gegen Falschinformationen",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:push": "supabase db push",
+    "db:reset": "supabase db reset",
+    "db:seed": "psql $SUPABASE_DB_URL -f infra/supabase/seed.sql"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "typescript": "^5.4.0"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=18"
+  }
+}

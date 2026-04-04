@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+  - 'services/*'
+  - 'e2e'
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false
