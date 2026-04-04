@@ -26,10 +26,13 @@
       "package": "com.astacut.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
     },
-    "plugins": [
-      "expo-router"
-    ]
+    "extra": {
+      "eas": {
+        "projectId": "90451089-1e4f-4b4a-ac18-8c26816159ae"
+      }
+    }
   }
 }
