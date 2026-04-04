@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { apiClient, inspectLinkWithClient } from '@astacut/api';
+import { apiClient } from '@astacut/api';
 import type { InspectedLinkResult } from '@astacut/shared';
 import { getSocialPlatformLabel, getSocialPostTypeLabel } from '@astacut/shared';
 
@@ -47,7 +47,7 @@ function Popup() {
     setError('');
     
     try {
-      const data = await inspectLinkWithClient(apiClient, { url: pageInfo.url });
+      const data = await apiClient.inspectLink({ url: pageInfo.url });
       setResult(data);
     } catch (err) {
       setError('API nicht erreichbar. Stelle sicher, dass der Server läuft.');
@@ -114,11 +114,17 @@ function Popup() {
           <div style={{ fontSize: 13, color: '#666' }}>
             {result.trustCheck.warning ? '⚠️ Warnung: Unzuverlässige Quelle' : '✅ Vertrauenswürdige Quelle'}
           </div>
+          <div style={{ marginTop: 8, display: 'inline-flex', padding: '6px 10px', borderRadius: 999, background: result.cacheStatus === 'hit' ? '#DCFCE7' : '#DBEAFE', fontSize: 12, fontWeight: 700, color: '#1F2937' }}>
+            {result.cacheStatus === 'hit' ? 'Cache-Treffer' : 'Frisch analysiert'}
+          </div>
           <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #e5e7eb', fontSize: 13, color: '#374151' }}>
             <div><strong>Plattform:</strong> {getSocialPlatformLabel(result.resolution.platform)}</div>
             <div><strong>Typ:</strong> {getSocialPostTypeLabel(result.resolution.postType)}</div>
             <div><strong>Post-ID:</strong> {result.resolution.postId || 'Nicht erkannt'}</div>
             <div><strong>Account:</strong> {result.resolution.accountHandle || 'Noch offen'}</div>
+            {result.redirected && <div><strong>Redirect:</strong> Finale URL aufgelöst</div>}
+            {result.metadata?.title && <div><strong>Titel:</strong> {result.metadata.title}</div>}
+            {result.metadata?.author && <div><strong>Autor:</strong> {result.metadata.author}</div>}
           </div>
           <div style={{ fontSize: 12, color: '#999', marginTop: 8, wordBreak: 'break-all' }}>
             {result.resolution.canonicalUrl}
@@ -126,6 +132,11 @@ function Popup() {
           <div style={{ fontSize: 12, color: '#999', marginTop: 8, borderTop: '1px solid #e5e7eb', paddingTop: 8 }}>
             {result.trustCheck.explanation}
           </div>
+          {result.fetchError && (
+            <div style={{ marginTop: 8, padding: 12, background: '#FEE2E2', borderRadius: 8, color: '#991B1B', fontSize: 12 }}>
+              {result.fetchError}
+            </div>
+          )}
           {result.resolution.warnings.length > 0 && (
             <div style={{ marginTop: 8, padding: 12, background: '#FEF3C7', borderRadius: 8, color: '#92400E', fontSize: 12 }}>
               {result.resolution.warnings.map((warning: string) => (

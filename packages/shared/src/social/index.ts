@@ -1,4 +1,5 @@
 import type {
+  LinkMetadata,
   AccountResolvedVia,
   ResolveLinkResponse,
   SocialPlatform,
@@ -46,6 +47,17 @@ function ensureUrl(rawUrl: string): URL {
   return parsed;
 }
 
+function decodeHtmlValue(value: string): string {
+  return value
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .trim();
+}
+
 function normalizeHostname(hostname: string): string {
   return hostname
     .toLowerCase()
@@ -64,6 +76,93 @@ function cleanHandle(value?: string): string | null {
 
   const handle = decodeURIComponent(value).replace(/^@/, '').trim();
   return handle.length > 0 ? handle : null;
+}
+
+function cleanDisplayName(value?: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const cleaned = decodeHtmlValue(value)
+    .replace(/\s+/g, ' ')
+    .replace(/^by\s+/i, '')
+    .trim();
+
+  if (!cleaned || cleaned.length > 80) {
+    return null;
+  }
+
+  return cleaned;
+}
+
+function parseTagAttributes(tag: string): Record<string, string> {
+  const attributes: Record<string, string> = {};
+  const attributeRegex = /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g;
+
+  for (const match of tag.matchAll(attributeRegex)) {
+    const key = match[1]?.toLowerCase();
+    const value = match[3] ?? match[4] ?? match[5] ?? '';
+
+    if (key) {
+      attributes[key] = decodeHtmlValue(value);
+    }
+  }
+
+  return attributes;
+}
+
+function resolveMetadataUrl(value: string | null, baseUrl?: string): string | null {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return new URL(value, baseUrl).toString();
+  } catch {
+    return value;
+  }
+}
+
+function extractFirstMatch(value: string | null | undefined, patterns: RegExp[]): string | null {
+  if (!value) {
+    return null;
+  }
+
+  for (const pattern of patterns) {
+    const match = value.match(pattern);
+    const candidate = cleanHandle(match?.[1]);
+    if (candidate) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
+function deriveAccountHandleFromMetadata(
+  metadata: LinkMetadata,
+  platform: SocialPlatform
+): string | null {
+  const candidates = [metadata.author, metadata.title, metadata.description];
+
+  if (platform === 'instagram' || platform === 'tiktok' || platform === 'x') {
+    return candidates.reduce<string | null>((match, candidate) => {
+      if (match) {
+        return match;
+      }
+
+      return extractFirstMatch(candidate, [
+        /@([a-z0-9._]{2,30})/i,
+        /\(([a-z0-9._]{2,30})\)/i,
+      ]);
+    }, null);
+  }
+
+  if (platform === 'youtube' || platform === 'facebook') {
+    return cleanDisplayName(metadata.author);
+  }
+
+  return null;
 }
 
 function buildCanonicalUrl(
@@ -368,6 +467,126 @@ export function resolveSocialLink(rawUrl: string): ResolveLinkResponse {
       resolution.postId !== null,
     warnings: resolution.warnings,
   };
+}
+
+export function normalizeCandidateUrl(rawUrl: string): string {
+  return ensureUrl(rawUrl).toString();
+}
+
+export function extractLinkMetadata(html: string, baseUrl?: string): LinkMetadata | null {
+  if (!html.trim()) {
+    return null;
+  }
+
+  const metaMap = new Map<string, string>();
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const canonicalMatch = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["'][^>]*>/i);
+
+  for (const tag of html.match(/<meta\s+[^>]*>/gi) ?? []) {
+    const attributes = parseTagAttributes(tag);
+    const key = (attributes.property || attributes.name || attributes.itemprop || '').toLowerCase();
+    const content = attributes.content;
+
+    if (key && content) {
+      metaMap.set(key, content);
+    }
+  }
+
+  const title =
+    metaMap.get('og:title') ||
+    metaMap.get('twitter:title') ||
+    (titleMatch ? decodeHtmlValue(titleMatch[1] || '') : null) ||
+    null;
+
+  const description =
+    metaMap.get('og:description') ||
+    metaMap.get('twitter:description') ||
+    metaMap.get('description') ||
+    null;
+
+  const metadata: LinkMetadata = {
+    title,
+    description,
+    siteName: metaMap.get('og:site_name') || null,
+    author:
+      metaMap.get('author') ||
+      metaMap.get('article:author') ||
+      metaMap.get('profile:username') ||
+      null,
+    imageUrl: resolveMetadataUrl(
+      metaMap.get('og:image') || metaMap.get('twitter:image') || null,
+      baseUrl
+    ),
+    canonicalUrl: resolveMetadataUrl(
+      canonicalMatch?.[1] || metaMap.get('og:url') || null,
+      baseUrl
+    ),
+  };
+
+  if (
+    !metadata.title &&
+    !metadata.description &&
+    !metadata.siteName &&
+    !metadata.author &&
+    !metadata.imageUrl &&
+    !metadata.canonicalUrl
+  ) {
+    return null;
+  }
+
+  return metadata;
+}
+
+export function enrichResolvedLinkWithMetadata(
+  resolution: ResolveLinkResponse,
+  metadata: LinkMetadata | null
+): ResolveLinkResponse {
+  if (!metadata) {
+    return resolution;
+  }
+
+  let nextResolution = { ...resolution };
+
+  if (!nextResolution.accountHandle) {
+    const derivedAccountHandle = deriveAccountHandleFromMetadata(metadata, nextResolution.platform);
+
+    if (derivedAccountHandle) {
+      nextResolution = {
+        ...nextResolution,
+        accountHandle: derivedAccountHandle,
+        accountResolvedVia: 'metadata',
+      };
+    }
+  }
+
+  if (metadata.canonicalUrl) {
+    try {
+      const canonicalResolution = resolveSocialLink(metadata.canonicalUrl);
+
+      if (
+        canonicalResolution.platform === nextResolution.platform &&
+        canonicalResolution.postType !== 'unknown' &&
+        canonicalResolution.postId
+      ) {
+        nextResolution = {
+          ...nextResolution,
+          finalUrl: canonicalResolution.finalUrl,
+          canonicalUrl: canonicalResolution.canonicalUrl,
+          postType: canonicalResolution.postType,
+          postId: canonicalResolution.postId,
+          accountHandle: nextResolution.accountHandle || canonicalResolution.accountHandle,
+          accountResolvedVia:
+            nextResolution.accountResolvedVia ||
+            canonicalResolution.accountResolvedVia,
+          isSocialPost: canonicalResolution.isSocialPost,
+        };
+      }
+    } catch {
+      // Ignore broken canonical metadata and keep the parsed URL result.
+    }
+  }
+
+  return nextResolution;
 }
 
 export function detectSocialPlatform(rawUrl: string): SocialPlatform {

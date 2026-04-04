@@ -65,6 +65,10 @@ export interface ResolveLinkRequest {
   url: string;
 }
 
+export interface InspectLinkRequest {
+  url: string;
+}
+
 export type SocialPlatform =
   | 'instagram'
   | 'tiktok'
@@ -98,7 +102,26 @@ export interface ResolveLinkResponse {
   warnings: string[];
 }
 
+export interface LinkMetadata {
+  title: string | null;
+  description: string | null;
+  siteName: string | null;
+  author: string | null;
+  imageUrl: string | null;
+  canonicalUrl: string | null;
+}
+
+export type LinkInspectionCacheStatus = 'hit' | 'miss';
+
 export interface InspectedLinkResult {
+  requestUrl: string;
+  redirected: boolean;
+  fetchSucceeded: boolean;
+  fetchError: string | null;
+  fetchedAt: string;
+  cacheStatus: LinkInspectionCacheStatus;
+  cacheExpiresAt: string | null;
+  metadata: LinkMetadata | null;
   resolution: ResolveLinkResponse;
   trustCheck: CheckLinkResponse;
 }

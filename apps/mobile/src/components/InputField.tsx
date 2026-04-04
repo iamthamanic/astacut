@@ -5,15 +5,33 @@ interface InputFieldProps {
   onSubmit: (text: string) => void;
   placeholder?: string;
   loading?: boolean;
+  value?: string;
+  onChangeText?: (text: string) => void;
+  autoClearOnSubmit?: boolean;
+  buttonLabel?: string;
+  autoFocus?: boolean;
 }
 
-export default function InputField({ onSubmit, placeholder = 'Text eingeben...', loading = false }: InputFieldProps) {
-  const [text, setText] = useState('');
+export default function InputField({
+  onSubmit,
+  placeholder = 'Text eingeben...',
+  loading = false,
+  value,
+  onChangeText,
+  autoClearOnSubmit = true,
+  buttonLabel = 'Prüfen',
+  autoFocus = false,
+}: InputFieldProps) {
+  const [internalText, setInternalText] = useState('');
+  const text = value ?? internalText;
+  const setText = onChangeText ?? setInternalText;
 
   const handleSubmit = () => {
     if (text.trim()) {
       onSubmit(text.trim());
-      setText('');
+      if (autoClearOnSubmit && value === undefined) {
+        setInternalText('');
+      }
     }
   };
 
@@ -28,6 +46,7 @@ export default function InputField({ onSubmit, placeholder = 'Text eingeben...',
         numberOfLines={4}
         textAlignVertical="top"
         editable={!loading}
+        autoFocus={autoFocus}
       />
       <TouchableOpacity
         style={[styles.button, loading && styles.buttonDisabled]}
@@ -35,7 +54,7 @@ export default function InputField({ onSubmit, placeholder = 'Text eingeben...',
         disabled={loading || !text.trim()}
       >
         <Text style={styles.buttonText}>
-          {loading ? 'Prüfe...' : 'Prüfen'}
+          {loading ? 'Prüfe...' : buttonLabel}
         </Text>
       </TouchableOpacity>
     </View>

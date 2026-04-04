@@ -5,7 +5,7 @@ import type {
   CheckTextResponse,
   InspectedLinkResult,
 } from '@astacut/shared';
-import { ApiClient, inspectLinkWithClient } from '@astacut/api';
+import { ApiClient } from '@astacut/api';
 
 // Use local worker for development
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3333';
@@ -24,5 +24,5 @@ export async function checkLink(url: string): Promise<CheckLinkResponse> {
 }
 
 export async function inspectLink(url: string): Promise<InspectedLinkResult> {
-  return inspectLinkWithClient(mobileApiClient, { url });
+  return mobileApiClient.inspectLink({ url });
 }

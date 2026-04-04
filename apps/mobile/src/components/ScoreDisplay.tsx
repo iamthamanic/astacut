@@ -14,10 +14,10 @@ export default function ScoreDisplay({ score }: ScoreDisplayProps) {
   return (
     <View style={[styles.container, { backgroundColor: color + '20' }]}>
       <Text style={styles.emoji}>{emoji}</Text>
-      <Text style={[styles.score, { color }]>
+      <Text style={[styles.score, { color }]}>
         {formatScore(score)}
       </Text>
-      <Text style={[styles.label, { color }]>
+      <Text style={[styles.label, { color }]}>
         {label}
       </Text>
     </View>

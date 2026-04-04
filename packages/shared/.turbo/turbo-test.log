@@ -1,0 +1,15 @@
+
+> @astacut/shared@1.0.0 test /Users/halteverbotsocialmacpro/astacut/astacut/packages/shared
+> vitest run
+
+
+ RUN  v1.6.1 /Users/halteverbotsocialmacpro/astacut/astacut/packages/shared
+
+ ✓ src/scoring/scoring.test.ts  (11 tests) 2ms
+ ✓ src/utils/utils.test.ts  (17 tests) 2ms
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  13:46:41
+   Duration  494ms (transform 634ms, setup 0ms, collect 644ms, tests 4ms, environment 0ms, prepare 107ms)
+

@@ -6,19 +6,23 @@ import cors from 'cors';
 import {
   hashText,
   sanitizeText,
-  extractDomain,
   calculateTextScore,
-  calculateDomainScore,
   getScoreExplanation,
-  getTrustLevelLabel,
-  getScoreColor,
   resolveSocialLink,
   type Claim
 } from '@astacut/shared';
+import { buildTrustCheck, inspectLink } from './services/link-inspection';
+import { MOCK_DOMAINS } from './services/mock-domains';
+import { createLinkInspectionStore } from './services/link-inspection-store';
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+const linkInspectionStore = createLinkInspectionStore({
+  supabaseUrl: process.env.SUPABASE_URL,
+  supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
+  fetcher: globalThis.fetch,
+});
 
 // Mock data store - Keys are text hashes
 const MOCK_CLAIMS: Map<string, Claim> = new Map([
@@ -72,16 +76,6 @@ const MOCK_CLAIMS: Map<string, Claim> = new Map([
   }]
 ]);
 
-const MOCK_DOMAINS = new Map([
-  ['wikipedia.org', { trustScore: 92, reportCount: 0 }],
-  ['nasa.gov', { trustScore: 98, reportCount: 0 }],
-  ['who.int', { trustScore: 95, reportCount: 0 }],
-  ['factcheck.org', { trustScore: 90, reportCount: 0 }],
-  ['fake-news-site.com', { trustScore: 15, reportCount: 45 }],
-  ['conspiracy-blog.net', { trustScore: 10, reportCount: 120 }],
-  ['viral-hoax.org', { trustScore: 8, reportCount: 89 }]
-]);
-
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -125,25 +119,12 @@ app.post('/check-link', (req, res) => {
     return res.status(400).json({ error: 'URL required' });
   }
 
-  const domain = extractDomain(url);
-  
-  if (!domain) {
+  try {
+    const response = buildTrustCheck(url, MOCK_DOMAINS);
+    return res.json(response);
+  } catch {
     return res.status(400).json({ error: 'Invalid URL' });
   }
-
-  // Calculate domain score
-  const scoring = calculateDomainScore(domain, MOCK_DOMAINS);
-  
-  const response = {
-    domain,
-    domainScore: scoring.score,
-    pageTitle: undefined,
-    pageDescription: undefined,
-    warning: scoring.score < 30,
-    explanation: scoring.reasons.join('. ')
-  };
-
-  res.json(response);
 });
 
 app.post('/resolve-link', (req, res) => {
@@ -155,9 +136,29 @@ app.post('/resolve-link', (req, res) => {
 
   try {
     const response = resolveSocialLink(url);
-    res.json(response);
+    return res.json(response);
   } catch {
-    res.status(400).json({ error: 'Invalid URL' });
+    return res.status(400).json({ error: 'Invalid URL' });
+  }
+});
+
+app.post('/inspect-link', async (req, res) => {
+  const { url } = req.body;
+
+  if (!url) {
+    return res.status(400).json({ error: 'URL required' });
+  }
+
+  try {
+    const response = await inspectLink(url, {
+      domains: MOCK_DOMAINS,
+      fetcher: globalThis.fetch,
+      store: linkInspectionStore,
+    });
+
+    return res.json(response);
+  } catch {
+    return res.status(400).json({ error: 'Invalid URL' });
   }
 });
 

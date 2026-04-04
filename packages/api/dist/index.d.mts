@@ -1,9 +1,5 @@
-import { CheckTextRequest, CheckTextResponse, CheckImageRequest, CheckImageResponse, CheckLinkRequest, CheckLinkResponse, ResolveLinkRequest, ResolveLinkResponse } from '@astacut/shared';
+import { CheckTextRequest, CheckTextResponse, CheckImageRequest, CheckImageResponse, CheckLinkRequest, CheckLinkResponse, ResolveLinkRequest, ResolveLinkResponse, InspectLinkRequest, InspectedLinkResult } from '@astacut/shared';
 
-interface InspectedLinkResult {
-    resolution: ResolveLinkResponse;
-    trustCheck: CheckLinkResponse;
-}
 interface ApiConfig {
     baseUrl: string;
     timeout: number;
@@ -16,8 +12,9 @@ declare class ApiClient {
     checkImage(request: CheckImageRequest): Promise<CheckImageResponse>;
     checkLink(request: CheckLinkRequest): Promise<CheckLinkResponse>;
     resolveLink(request: ResolveLinkRequest): Promise<ResolveLinkResponse>;
+    inspectLink(request: InspectLinkRequest): Promise<InspectedLinkResult>;
 }
-declare function inspectLinkWithClient(client: Pick<ApiClient, 'resolveLink' | 'checkLink'>, request: ResolveLinkRequest): Promise<InspectedLinkResult>;
+declare function inspectLinkWithClient(client: Pick<ApiClient, 'inspectLink'>, request: InspectLinkRequest): Promise<InspectedLinkResult>;
 declare const apiClient: ApiClient;
 
 declare class LocalCache<T> {

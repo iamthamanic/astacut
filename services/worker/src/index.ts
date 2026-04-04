@@ -5,24 +5,21 @@ import type {
   CheckImageResponse,
   CheckLinkRequest,
   CheckLinkResponse,
-  ResolveLinkRequest,
-  ResolveLinkResponse,
   Claim,
-  Source
+  InspectLinkRequest,
+  ResolveLinkRequest,
+  ResolveLinkResponse
 } from '@astacut/shared';
-import { AccountService } from './services/accounts';
-import { TooltipService } from './services/tooltips';
 import {
   hashText,
   sanitizeText,
-  extractDomain,
   calculateTextScore,
-  calculateDomainScore,
   getScoreExplanation,
-  getScoreEmoji,
-  getTrustLevelLabel,
   resolveSocialLink
 } from '@astacut/shared';
+import { inspectLink, buildTrustCheck } from './services/link-inspection';
+import { MOCK_DOMAINS } from './services/mock-domains';
+import { createLinkInspectionStore } from './services/link-inspection-store';
 
 // Mock data store (in production this would be D1 database)
 const MOCK_CLAIMS: Map<string, Claim> = new Map([
@@ -76,19 +73,14 @@ const MOCK_CLAIMS: Map<string, Claim> = new Map([
   }]
 ]);
 
-const MOCK_DOMAINS: Map<string, { trustScore: number; reportCount: number }> = new Map([
-  ['wikipedia.org', { trustScore: 92, reportCount: 0 }],
-  ['nasa.gov', { trustScore: 98, reportCount: 0 }],
-  ['who.int', { trustScore: 95, reportCount: 0 }],
-  ['factcheck.org', { trustScore: 90, reportCount: 0 }],
-  ['fake-news-site.com', { trustScore: 15, reportCount: 45 }],
-  ['conspiracy-blog.net', { trustScore: 10, reportCount: 120 }],
-  ['viral-hoax.org', { trustScore: 8, reportCount: 89 }]
-]);
-
 export interface Env {
   DB?: D1Database;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SECRET_KEY?: string;
 }
+
+const fallbackLinkInspectionStore = createLinkInspectionStore();
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -117,6 +109,10 @@ export default {
 
       if (pathname === '/resolve-link' && request.method === 'POST') {
         return await handleResolveLink(request);
+      }
+
+      if (pathname === '/inspect-link' && request.method === 'POST') {
+        return await handleInspectLink(request, env);
       }
 
       if (pathname === '/check-image' && request.method === 'POST') {
@@ -171,25 +167,12 @@ async function handleCheckLink(request: Request): Promise<Response> {
     return jsonResponse({ error: 'URL required' }, 400);
   }
 
-  const domain = extractDomain(body.url);
-  
-  if (!domain) {
+  try {
+    const response: CheckLinkResponse = buildTrustCheck(body.url, MOCK_DOMAINS);
+    return jsonResponse(response);
+  } catch {
     return jsonResponse({ error: 'Invalid URL' }, 400);
   }
-
-  // Calculate domain score
-  const scoring = calculateDomainScore(domain, MOCK_DOMAINS);
-  
-  const response: CheckLinkResponse = {
-    domain,
-    domainScore: scoring.score,
-    pageTitle: undefined,
-    pageDescription: undefined,
-    warning: scoring.score < 30,
-    explanation: scoring.reasons.join('. ')
-  };
-
-  return jsonResponse(response);
 }
 
 async function handleCheckImage(request: Request): Promise<Response> {
@@ -220,6 +203,41 @@ async function handleResolveLink(request: Request): Promise<Response> {
 
   try {
     const response: ResolveLinkResponse = resolveSocialLink(body.url);
+    return jsonResponse(response);
+  } catch {
+    return jsonResponse({ error: 'Invalid URL' }, 400);
+  }
+}
+
+function getLinkInspectionStore(env?: Env) {
+  const supabaseUrl = env?.SUPABASE_URL;
+  const supabaseKey = env?.SUPABASE_SERVICE_ROLE_KEY || env?.SUPABASE_SECRET_KEY;
+
+  if (supabaseUrl && supabaseKey) {
+    return createLinkInspectionStore({
+      supabaseUrl,
+      supabaseKey,
+      fetcher: fetch,
+    });
+  }
+
+  return fallbackLinkInspectionStore;
+}
+
+async function handleInspectLink(request: Request, env?: Env): Promise<Response> {
+  const body = await request.json() as InspectLinkRequest;
+
+  if (!body.url) {
+    return jsonResponse({ error: 'URL required' }, 400);
+  }
+
+  try {
+    const response = await inspectLink(body.url, {
+      domains: MOCK_DOMAINS,
+      fetcher: fetch,
+      store: getLinkInspectionStore(env),
+    });
+
     return jsonResponse(response);
   } catch {
     return jsonResponse({ error: 'Invalid URL' }, 400);

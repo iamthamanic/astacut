@@ -5,15 +5,12 @@ import type {
   CheckImageResponse,
   CheckLinkRequest,
   CheckLinkResponse,
+  InspectLinkRequest,
+  InspectedLinkResult,
   ResolveLinkRequest,
   ResolveLinkResponse
 } from '@astacut/shared';
 import { API_BASE_URL, API_TIMEOUT } from '@astacut/shared';
-
-interface InspectedLinkResult {
-  resolution: ResolveLinkResponse;
-  trustCheck: CheckLinkResponse;
-}
 
 interface ApiConfig {
   baseUrl: string;
@@ -125,21 +122,32 @@ class ApiClient {
 
     return response.json() as Promise<ResolveLinkResponse>;
   }
+
+  async inspectLink(request: InspectLinkRequest): Promise<InspectedLinkResult> {
+    const response = await this.fetchWithTimeout(
+      `${this.config.baseUrl}/inspect-link`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(request)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return response.json() as Promise<InspectedLinkResult>;
+  }
 }
 
 async function inspectLinkWithClient(
-  client: Pick<ApiClient, 'resolveLink' | 'checkLink'>,
-  request: ResolveLinkRequest
+  client: Pick<ApiClient, 'inspectLink'>,
+  request: InspectLinkRequest
 ): Promise<InspectedLinkResult> {
-  const [resolution, trustCheck] = await Promise.all([
-    client.resolveLink(request),
-    client.checkLink({ url: request.url })
-  ]);
-
-  return {
-    resolution,
-    trustCheck
-  };
+  return client.inspectLink(request);
 }
 
 export const apiClient = new ApiClient();

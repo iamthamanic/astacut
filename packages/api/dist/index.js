@@ -116,16 +116,25 @@ var ApiClient = class {
     }
     return response.json();
   }
+  async inspectLink(request) {
+    const response = await this.fetchWithTimeout(
+      `${this.config.baseUrl}/inspect-link`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(request)
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  }
 };
 async function inspectLinkWithClient(client, request) {
-  const [resolution, trustCheck] = await Promise.all([
-    client.resolveLink(request),
-    client.checkLink({ url: request.url })
-  ]);
-  return {
-    resolution,
-    trustCheck
-  };
+  return client.inspectLink(request);
 }
 var apiClient = new ApiClient();
 

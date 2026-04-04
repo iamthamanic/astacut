@@ -54,6 +54,9 @@ interface CheckLinkResponse {
 interface ResolveLinkRequest {
     url: string;
 }
+interface InspectLinkRequest {
+    url: string;
+}
 type SocialPlatform = 'instagram' | 'tiktok' | 'x' | 'youtube' | 'facebook' | 'unknown';
 type SocialPostType = 'post' | 'reel' | 'video' | 'status' | 'watch' | 'short' | 'unknown';
 type AccountResolvedVia = 'url' | 'metadata' | null;
@@ -70,7 +73,24 @@ interface ResolveLinkResponse {
     isSocialPost: boolean;
     warnings: string[];
 }
+interface LinkMetadata {
+    title: string | null;
+    description: string | null;
+    siteName: string | null;
+    author: string | null;
+    imageUrl: string | null;
+    canonicalUrl: string | null;
+}
+type LinkInspectionCacheStatus = 'hit' | 'miss';
 interface InspectedLinkResult {
+    requestUrl: string;
+    redirected: boolean;
+    fetchSucceeded: boolean;
+    fetchError: string | null;
+    fetchedAt: string;
+    cacheStatus: LinkInspectionCacheStatus;
+    cacheExpiresAt: string | null;
+    metadata: LinkMetadata | null;
     resolution: ResolveLinkResponse;
     trustCheck: CheckLinkResponse;
 }
@@ -194,8 +214,11 @@ declare const TRUSTED_DOMAINS: readonly ["wikipedia.org", "bbc.com", "reuters.co
 declare const UNTRUSTED_DOMAIN_PATTERNS: readonly [RegExp, RegExp, RegExp, RegExp];
 
 declare function resolveSocialLink(rawUrl: string): ResolveLinkResponse;
+declare function normalizeCandidateUrl(rawUrl: string): string;
+declare function extractLinkMetadata(html: string, baseUrl?: string): LinkMetadata | null;
+declare function enrichResolvedLinkWithMetadata(resolution: ResolveLinkResponse, metadata: LinkMetadata | null): ResolveLinkResponse;
 declare function detectSocialPlatform(rawUrl: string): SocialPlatform;
 declare function getSocialPlatformLabel(platform: SocialPlatform): string;
 declare function getSocialPostTypeLabel(postType: SocialPostType): string;
 
-export { API_BASE_URL, API_TIMEOUT, APP_DESCRIPTION, APP_NAME, APP_VERSION, type AccountResolvedVia, CACHE_MAX_ITEMS, CACHE_TTL_HOURS, CLAIM_CATEGORIES, type CheckImageRequest, type CheckImageResponse, type CheckLinkRequest, type CheckLinkResponse, type CheckTextRequest, type CheckTextResponse, type Claim, DEFAULT_LANGUAGE, ERROR_MESSAGES, FEATURES, type InspectedLinkResult, MAX_TEXT_LENGTH, MIN_TEXT_LENGTH, type ResolveLinkRequest, type ResolveLinkResponse, SCORE_THRESHOLDS, SUPPORTED_LANGUAGES, type ScoringResult, type SocialPlatform, type SocialPostType, type Source, TRUSTED_DOMAINS, type TrustLevel, UI, UNTRUSTED_DOMAIN_PATTERNS, calculateDomainScore, calculateImageScore, calculateTextScore, cosineSimilarity, delay, detectSocialPlatform, extractDomain, formatScore, generateEmbedding, getScoreColor, getScoreEmoji, getScoreExplanation, getSocialPlatformLabel, getSocialPostTypeLabel, getTrustLevel, getTrustLevelLabel, hashText, resolveSocialLink, sanitizeText, truncate };
+export { API_BASE_URL, API_TIMEOUT, APP_DESCRIPTION, APP_NAME, APP_VERSION, type AccountResolvedVia, CACHE_MAX_ITEMS, CACHE_TTL_HOURS, CLAIM_CATEGORIES, type CheckImageRequest, type CheckImageResponse, type CheckLinkRequest, type CheckLinkResponse, type CheckTextRequest, type CheckTextResponse, type Claim, DEFAULT_LANGUAGE, ERROR_MESSAGES, FEATURES, type InspectLinkRequest, type InspectedLinkResult, type LinkInspectionCacheStatus, type LinkMetadata, MAX_TEXT_LENGTH, MIN_TEXT_LENGTH, type ResolveLinkRequest, type ResolveLinkResponse, SCORE_THRESHOLDS, SUPPORTED_LANGUAGES, type ScoringResult, type SocialPlatform, type SocialPostType, type Source, TRUSTED_DOMAINS, type TrustLevel, UI, UNTRUSTED_DOMAIN_PATTERNS, calculateDomainScore, calculateImageScore, calculateTextScore, cosineSimilarity, delay, detectSocialPlatform, enrichResolvedLinkWithMetadata, extractDomain, extractLinkMetadata, formatScore, generateEmbedding, getScoreColor, getScoreEmoji, getScoreExplanation, getSocialPlatformLabel, getSocialPostTypeLabel, getTrustLevel, getTrustLevelLabel, hashText, normalizeCandidateUrl, resolveSocialLink, sanitizeText, truncate };

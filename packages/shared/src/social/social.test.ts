@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSocialLink, detectSocialPlatform } from './index';
+import {
+  detectSocialPlatform,
+  enrichResolvedLinkWithMetadata,
+  extractLinkMetadata,
+  normalizeCandidateUrl,
+  resolveSocialLink,
+} from './index';
 
 describe('Social URL Resolver', () => {
   it('resolves Instagram reel URLs', () => {
@@ -61,5 +67,66 @@ describe('Social URL Resolver', () => {
 
   it('detects platform for protocol-less URLs', () => {
     expect(detectSocialPlatform('instagram.com/p/C8abc123/')).toBe('instagram');
+  });
+
+  it('normalizes missing protocols before fetch-level inspection', () => {
+    expect(normalizeCandidateUrl('instagram.com/p/C8abc123/#fragment')).toBe(
+      'https://instagram.com/p/C8abc123/'
+    );
+  });
+
+  it('extracts social metadata from html tags', () => {
+    const metadata = extractLinkMetadata(
+      `
+        <html>
+          <head>
+            <title>OpenAI on X</title>
+            <link rel="canonical" href="/openai/status/1911111111111111111" />
+            <meta property="og:title" content="OpenAI (@openai) on X" />
+            <meta property="og:description" content="Latest launch update" />
+            <meta property="og:site_name" content="X" />
+            <meta name="author" content="@openai" />
+            <meta property="og:image" content="/image.png" />
+          </head>
+        </html>
+      `,
+      'https://x.com/openai/status/1911111111111111111'
+    );
+
+    expect(metadata).not.toBeNull();
+    expect(metadata?.title).toBe('OpenAI (@openai) on X');
+    expect(metadata?.author).toBe('@openai');
+    expect(metadata?.canonicalUrl).toBe('https://x.com/openai/status/1911111111111111111');
+    expect(metadata?.imageUrl).toBe('https://x.com/image.png');
+  });
+
+  it('fills missing instagram account data from metadata', () => {
+    const resolution = resolveSocialLink('https://instagram.com/reel/C8abc123/');
+    const metadata = extractLinkMetadata(
+      `
+        <meta property="og:title" content="AstaCut (@astacut) on Instagram: \\"Fact-checking social posts\\"" />
+        <meta name="author" content="@astacut" />
+      `
+    );
+
+    const enriched = enrichResolvedLinkWithMetadata(resolution, metadata);
+
+    expect(enriched.accountHandle).toBe('astacut');
+    expect(enriched.accountResolvedVia).toBe('metadata');
+  });
+
+  it('fills missing youtube account data from metadata author', () => {
+    const resolution = resolveSocialLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    const metadata = extractLinkMetadata(
+      `
+        <meta property="og:title" content="Never Gonna Give You Up" />
+        <meta name="author" content="RickAstleyVEVO" />
+      `
+    );
+
+    const enriched = enrichResolvedLinkWithMetadata(resolution, metadata);
+
+    expect(enriched.accountHandle).toBe('RickAstleyVEVO');
+    expect(enriched.accountResolvedVia).toBe('metadata');
   });
 });
