@@ -51,6 +51,29 @@ interface CheckLinkResponse {
     warning: boolean;
     explanation: string;
 }
+interface ResolveLinkRequest {
+    url: string;
+}
+type SocialPlatform = 'instagram' | 'tiktok' | 'x' | 'youtube' | 'facebook' | 'unknown';
+type SocialPostType = 'post' | 'reel' | 'video' | 'status' | 'watch' | 'short' | 'unknown';
+type AccountResolvedVia = 'url' | 'metadata' | null;
+interface ResolveLinkResponse {
+    rawUrl: string;
+    finalUrl: string;
+    canonicalUrl: string;
+    domain: string;
+    platform: SocialPlatform;
+    postType: SocialPostType;
+    postId: string | null;
+    accountHandle: string | null;
+    accountResolvedVia: AccountResolvedVia;
+    isSocialPost: boolean;
+    warnings: string[];
+}
+interface InspectedLinkResult {
+    resolution: ResolveLinkResponse;
+    trustCheck: CheckLinkResponse;
+}
 type TrustLevel = 'low' | 'medium' | 'high' | 'unknown';
 declare const getTrustLevel: (score: number) => TrustLevel;
 
@@ -170,4 +193,9 @@ declare const FEATURES: {
 declare const TRUSTED_DOMAINS: readonly ["wikipedia.org", "bbc.com", "reuters.com", "apnews.com", "factcheck.org", "snopes.com", "politifact.com", "dpa-factchecking.com", "correctiv.org"];
 declare const UNTRUSTED_DOMAIN_PATTERNS: readonly [RegExp, RegExp, RegExp, RegExp];
 
-export { API_BASE_URL, API_TIMEOUT, APP_DESCRIPTION, APP_NAME, APP_VERSION, CACHE_MAX_ITEMS, CACHE_TTL_HOURS, CLAIM_CATEGORIES, type CheckImageRequest, type CheckImageResponse, type CheckLinkRequest, type CheckLinkResponse, type CheckTextRequest, type CheckTextResponse, type Claim, DEFAULT_LANGUAGE, ERROR_MESSAGES, FEATURES, MAX_TEXT_LENGTH, MIN_TEXT_LENGTH, SCORE_THRESHOLDS, SUPPORTED_LANGUAGES, type ScoringResult, type Source, TRUSTED_DOMAINS, type TrustLevel, UI, UNTRUSTED_DOMAIN_PATTERNS, calculateDomainScore, calculateImageScore, calculateTextScore, cosineSimilarity, delay, extractDomain, formatScore, generateEmbedding, getScoreColor, getScoreEmoji, getScoreExplanation, getTrustLevel, getTrustLevelLabel, hashText, sanitizeText, truncate };
+declare function resolveSocialLink(rawUrl: string): ResolveLinkResponse;
+declare function detectSocialPlatform(rawUrl: string): SocialPlatform;
+declare function getSocialPlatformLabel(platform: SocialPlatform): string;
+declare function getSocialPostTypeLabel(postType: SocialPostType): string;
+
+export { API_BASE_URL, API_TIMEOUT, APP_DESCRIPTION, APP_NAME, APP_VERSION, type AccountResolvedVia, CACHE_MAX_ITEMS, CACHE_TTL_HOURS, CLAIM_CATEGORIES, type CheckImageRequest, type CheckImageResponse, type CheckLinkRequest, type CheckLinkResponse, type CheckTextRequest, type CheckTextResponse, type Claim, DEFAULT_LANGUAGE, ERROR_MESSAGES, FEATURES, type InspectedLinkResult, MAX_TEXT_LENGTH, MIN_TEXT_LENGTH, type ResolveLinkRequest, type ResolveLinkResponse, SCORE_THRESHOLDS, SUPPORTED_LANGUAGES, type ScoringResult, type SocialPlatform, type SocialPostType, type Source, TRUSTED_DOMAINS, type TrustLevel, UI, UNTRUSTED_DOMAIN_PATTERNS, calculateDomainScore, calculateImageScore, calculateTextScore, cosineSimilarity, delay, detectSocialPlatform, extractDomain, formatScore, generateEmbedding, getScoreColor, getScoreEmoji, getScoreExplanation, getSocialPlatformLabel, getSocialPostTypeLabel, getTrustLevel, getTrustLevelLabel, hashText, resolveSocialLink, sanitizeText, truncate };

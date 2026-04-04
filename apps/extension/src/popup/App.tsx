@@ -1,16 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { apiClient } from '@astacut/api';
+import { apiClient, inspectLinkWithClient } from '@astacut/api';
+import type { InspectedLinkResult } from '@astacut/shared';
+import { getSocialPlatformLabel, getSocialPostTypeLabel } from '@astacut/shared';
+
+interface BrowserTabInfo {
+  url?: string;
+  title?: string;
+}
 
 function Popup() {
   const [pageInfo, setPageInfo] = useState({ url: '', title: '' });
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<InspectedLinkResult | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     // Get current tab info
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const chromeTabs = (globalThis as typeof globalThis & {
+      chrome?: {
+        tabs?: {
+          query: (
+            queryInfo: { active: boolean; currentWindow: boolean },
+            callback: (tabs: BrowserTabInfo[]) => void
+          ) => void;
+        };
+      };
+    }).chrome?.tabs;
+
+    if (!chromeTabs) {
+      return;
+    }
+
+    chromeTabs.query({ active: true, currentWindow: true }, (tabs: BrowserTabInfo[]) => {
       const tab = tabs[0];
       if (tab) {
         setPageInfo({ url: tab.url || '', title: tab.title || '' });
@@ -25,7 +47,7 @@ function Popup() {
     setError('');
     
     try {
-      const data = await apiClient.checkLink({ url: pageInfo.url });
+      const data = await inspectLinkWithClient(apiClient, { url: pageInfo.url });
       setResult(data);
     } catch (err) {
       setError('API nicht erreichbar. Stelle sicher, dass der Server läuft.');
@@ -82,19 +104,35 @@ function Popup() {
       )}
 
       {result && !loading && (
-        <div style={{ marginTop: 16, padding: 16, borderRadius: 8, border: `2px solid ${getScoreColor(result.domainScore)}`, background: '#f9fafb' }}>
-          <div style={{ fontSize: 24, fontWeight: 'bold', color: getScoreColor(result.domainScore), marginBottom: 8 }}>
-            {result.domainScore}%
+        <div style={{ marginTop: 16, padding: 16, borderRadius: 8, border: `2px solid ${getScoreColor(result.trustCheck.domainScore)}`, background: '#f9fafb' }}>
+          <div style={{ fontSize: 24, fontWeight: 'bold', color: getScoreColor(result.trustCheck.domainScore), marginBottom: 8 }}>
+            {result.trustCheck.domainScore}%
           </div>
           <div style={{ fontSize: 14, marginBottom: 4 }}>
-            <strong>{result.domain}</strong>
+            <strong>{result.trustCheck.domain}</strong>
           </div>
           <div style={{ fontSize: 13, color: '#666' }}>
-            {result.warning ? '⚠️ Warnung: Unzuverlässige Quelle' : '✅ Vertrauenswürdige Quelle'}
+            {result.trustCheck.warning ? '⚠️ Warnung: Unzuverlässige Quelle' : '✅ Vertrauenswürdige Quelle'}
+          </div>
+          <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #e5e7eb', fontSize: 13, color: '#374151' }}>
+            <div><strong>Plattform:</strong> {getSocialPlatformLabel(result.resolution.platform)}</div>
+            <div><strong>Typ:</strong> {getSocialPostTypeLabel(result.resolution.postType)}</div>
+            <div><strong>Post-ID:</strong> {result.resolution.postId || 'Nicht erkannt'}</div>
+            <div><strong>Account:</strong> {result.resolution.accountHandle || 'Noch offen'}</div>
+          </div>
+          <div style={{ fontSize: 12, color: '#999', marginTop: 8, wordBreak: 'break-all' }}>
+            {result.resolution.canonicalUrl}
           </div>
           <div style={{ fontSize: 12, color: '#999', marginTop: 8, borderTop: '1px solid #e5e7eb', paddingTop: 8 }}>
-            {result.explanation}
+            {result.trustCheck.explanation}
           </div>
+          {result.resolution.warnings.length > 0 && (
+            <div style={{ marginTop: 8, padding: 12, background: '#FEF3C7', borderRadius: 8, color: '#92400E', fontSize: 12 }}>
+              {result.resolution.warnings.map((warning: string) => (
+                <div key={warning}>{warning}</div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

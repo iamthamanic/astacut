@@ -1,54 +1,28 @@
-import type { CheckTextRequest, CheckTextResponse } from '@astacut/shared';
-import { API_BASE_URL } from '@astacut/shared';
+import type {
+  CheckImageResponse,
+  CheckLinkResponse,
+  CheckTextRequest,
+  CheckTextResponse,
+  InspectedLinkResult,
+} from '@astacut/shared';
+import { ApiClient, inspectLinkWithClient } from '@astacut/api';
 
 // Use local worker for development
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3333';
+const mobileApiClient = new ApiClient({ baseUrl: API_URL });
 
 export async function checkText(text: string): Promise<CheckTextResponse> {
-  const response = await fetch(`${API_URL}/check-text`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ text } as CheckTextRequest),
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`API error: ${error}`);
-  }
-
-  return response.json();
+  return mobileApiClient.checkText({ text } as CheckTextRequest);
 }
 
-export async function checkImage(imageBase64: string): Promise<unknown> {
-  const response = await fetch(`${API_URL}/check-image`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ imageBase64 }),
-  });
-
-  if (!response.ok) {
-    throw new Error('API error');
-  }
-
-  return response.json();
+export async function checkImage(imageBase64: string): Promise<CheckImageResponse> {
+  return mobileApiClient.checkImage({ imageBase64 });
 }
 
-export async function checkLink(url: string): Promise<unknown> {
-  const response = await fetch(`${API_URL}/check-link`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ url }),
-  });
+export async function checkLink(url: string): Promise<CheckLinkResponse> {
+  return mobileApiClient.checkLink({ url });
+}
 
-  if (!response.ok) {
-    throw new Error('API error');
-  }
-
-  return response.json();
+export async function inspectLink(url: string): Promise<InspectedLinkResult> {
+  return inspectLinkWithClient(mobileApiClient, { url });
 }

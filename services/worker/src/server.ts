@@ -11,7 +11,9 @@ import {
   calculateDomainScore,
   getScoreExplanation,
   getTrustLevelLabel,
-  getScoreColor
+  getScoreColor,
+  resolveSocialLink,
+  type Claim
 } from '@astacut/shared';
 
 const app = express();
@@ -19,7 +21,7 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
 // Mock data store - Keys are text hashes
-const MOCK_CLAIMS = new Map([
+const MOCK_CLAIMS: Map<string, Claim> = new Map([
   ['00004f9138c7', {
     id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
     textContent: 'Die Erde ist eine Kugel',
@@ -144,6 +146,21 @@ app.post('/check-link', (req, res) => {
   res.json(response);
 });
 
+app.post('/resolve-link', (req, res) => {
+  const { url } = req.body;
+
+  if (!url) {
+    return res.status(400).json({ error: 'URL required' });
+  }
+
+  try {
+    const response = resolveSocialLink(url);
+    res.json(response);
+  } catch {
+    res.status(400).json({ error: 'Invalid URL' });
+  }
+});
+
 // Check image endpoint
 app.post('/check-image', (req, res) => {
   const { imageUrl, imageBase64 } = req.body;
@@ -164,7 +181,7 @@ app.post('/check-image', (req, res) => {
   res.json(response);
 });
 
-const PORT = process.env.PORT || 3333;
+const PORT = Number(process.env.PORT || 3333);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Astacut API running on http://0.0.0.0:${PORT}`);
 });

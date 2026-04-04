@@ -61,6 +61,48 @@ export interface CheckLinkResponse {
   explanation: string;
 }
 
+export interface ResolveLinkRequest {
+  url: string;
+}
+
+export type SocialPlatform =
+  | 'instagram'
+  | 'tiktok'
+  | 'x'
+  | 'youtube'
+  | 'facebook'
+  | 'unknown';
+
+export type SocialPostType =
+  | 'post'
+  | 'reel'
+  | 'video'
+  | 'status'
+  | 'watch'
+  | 'short'
+  | 'unknown';
+
+export type AccountResolvedVia = 'url' | 'metadata' | null;
+
+export interface ResolveLinkResponse {
+  rawUrl: string;
+  finalUrl: string;
+  canonicalUrl: string;
+  domain: string;
+  platform: SocialPlatform;
+  postType: SocialPostType;
+  postId: string | null;
+  accountHandle: string | null;
+  accountResolvedVia: AccountResolvedVia;
+  isSocialPost: boolean;
+  warnings: string[];
+}
+
+export interface InspectedLinkResult {
+  resolution: ResolveLinkResponse;
+  trustCheck: CheckLinkResponse;
+}
+
 export type TrustLevel = 'low' | 'medium' | 'high' | 'unknown';
 
 export const getTrustLevel = (score: number): TrustLevel => {

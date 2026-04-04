@@ -22,7 +22,8 @@ var index_exports = {};
 __export(index_exports, {
   ApiClient: () => ApiClient,
   LocalCache: () => LocalCache,
-  apiClient: () => apiClient
+  apiClient: () => apiClient,
+  inspectLinkWithClient: () => inspectLinkWithClient
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -99,7 +100,33 @@ var ApiClient = class {
     }
     return response.json();
   }
+  async resolveLink(request) {
+    const response = await this.fetchWithTimeout(
+      `${this.config.baseUrl}/resolve-link`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(request)
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  }
 };
+async function inspectLinkWithClient(client, request) {
+  const [resolution, trustCheck] = await Promise.all([
+    client.resolveLink(request),
+    client.checkLink({ url: request.url })
+  ]);
+  return {
+    resolution,
+    trustCheck
+  };
+}
 var apiClient = new ApiClient();
 
 // src/cache/index.ts
@@ -184,5 +211,6 @@ var LocalCache = class {
 0 && (module.exports = {
   ApiClient,
   LocalCache,
-  apiClient
+  apiClient,
+  inspectLinkWithClient
 });

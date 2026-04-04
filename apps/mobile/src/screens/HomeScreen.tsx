@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import InputField from '../components/InputField';
-import { checkText, checkLink } from '../services/api';
+import { checkText, inspectLink } from '../services/api';
 import { useApp } from '../context/AppContext';
 import { useNavigation } from '@react-navigation/native';
 
@@ -16,9 +16,9 @@ export default function HomeScreen() {
     try {
       let result;
       if (input.startsWith('http://') || input.startsWith('https://')) {
-        result = await checkLink(input);
+        result = { kind: 'link' as const, data: await inspectLink(input) };
       } else {
-        result = await checkText(input);
+        result = { kind: 'text' as const, data: await checkText(input) };
       }
       setCurrentResult(result);
       navigation.navigate('Result' as never);
@@ -27,6 +27,10 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleExamplePress = (value: string) => {
+    void handleCheck(value);
   };
 
   return (
@@ -38,20 +42,23 @@ export default function HomeScreen() {
 
       <View style={styles.examples}>
         <Text style={styles.examplesTitle}>Testbeispiele:</Text>
-        <Text style={styles.example} onPress={() => handleCheck('Die Erde ist eine Kugel')}>
+        <Text style={styles.example} onPress={() => handleExamplePress('Die Erde ist eine Kugel')}>
           ✅ "Die Erde ist eine Kugel"
         </Text>
-        <Text style={styles.example} onPress={() => handleCheck('Impfungen verursachen Autismus')}>
+        <Text style={styles.example} onPress={() => handleExamplePress('Impfungen verursachen Autismus')}>
           🚫 "Impfungen verursachen Autismus"
         </Text>
-        <Text style={styles.example} onPress={() => handleCheck('https://wikipedia.org')}>
-          🌐 https://wikipedia.org
+        <Text style={styles.example} onPress={() => handleExamplePress('https://www.instagram.com/reel/C8abc123/')}>
+          📎 Instagram Reel Link
+        </Text>
+        <Text style={styles.example} onPress={() => handleExamplePress('https://x.com/openai/status/1911111111111111111')}>
+          📎 X Status Link
         </Text>
       </View>
 
       <InputField
         onSubmit={handleCheck}
-        placeholder="Gib Text ein oder füge einen Link ein..."
+        placeholder="Gib Text ein oder fuege einen Link ein..."
         loading={loading}
       />
     </ScrollView>

@@ -5,6 +5,8 @@ import type {
   CheckImageResponse,
   CheckLinkRequest,
   CheckLinkResponse,
+  ResolveLinkRequest,
+  ResolveLinkResponse,
   Claim,
   Source
 } from '@astacut/shared';
@@ -18,7 +20,8 @@ import {
   calculateDomainScore,
   getScoreExplanation,
   getScoreEmoji,
-  getTrustLevelLabel
+  getTrustLevelLabel,
+  resolveSocialLink
 } from '@astacut/shared';
 
 // Mock data store (in production this would be D1 database)
@@ -112,6 +115,10 @@ export default {
         return await handleCheckLink(request);
       }
 
+      if (pathname === '/resolve-link' && request.method === 'POST') {
+        return await handleResolveLink(request);
+      }
+
       if (pathname === '/check-image' && request.method === 'POST') {
         return await handleCheckImage(request);
       }
@@ -202,6 +209,21 @@ async function handleCheckImage(request: Request): Promise<Response> {
   };
 
   return jsonResponse(response);
+}
+
+async function handleResolveLink(request: Request): Promise<Response> {
+  const body = await request.json() as ResolveLinkRequest;
+
+  if (!body.url) {
+    return jsonResponse({ error: 'URL required' }, 400);
+  }
+
+  try {
+    const response: ResolveLinkResponse = resolveSocialLink(body.url);
+    return jsonResponse(response);
+  } catch {
+    return jsonResponse({ error: 'Invalid URL' }, 400);
+  }
 }
 
 function jsonResponse(data: unknown, status = 200): Response {

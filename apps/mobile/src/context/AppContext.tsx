@@ -1,16 +1,20 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import type { CheckTextResponse, CheckLinkResponse } from '@astacut/shared';
+import type { CheckTextResponse, InspectedLinkResult } from '@astacut/shared';
+
+export type AppResult =
+  | { kind: 'text'; data: CheckTextResponse }
+  | { kind: 'link'; data: InspectedLinkResult };
 
 interface AppState {
-  currentResult: CheckTextResponse | CheckLinkResponse | null;
-  history: (CheckTextResponse | CheckLinkResponse)[];
+  currentResult: AppResult | null;
+  history: AppResult[];
   loading: boolean;
   error: string | null;
 }
 
 interface AppContextType extends AppState {
-  setCurrentResult: (result: CheckTextResponse | CheckLinkResponse | null) => void;
-  addToHistory: (result: CheckTextResponse | CheckLinkResponse) => void;
+  setCurrentResult: (result: AppResult | null) => void;
+  addToHistory: (result: AppResult) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   clearError: () => void;
@@ -19,12 +23,12 @@ interface AppContextType extends AppState {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [currentResult, setCurrentResult] = useState<CheckTextResponse | CheckLinkResponse | null>(null);
-  const [history, setHistory] = useState<(CheckTextResponse | CheckLinkResponse)[]>([]);
+  const [currentResult, setCurrentResult] = useState<AppResult | null>(null);
+  const [history, setHistory] = useState<AppResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const addToHistory = (result: CheckTextResponse | CheckLinkResponse) => {
+  const addToHistory = (result: AppResult) => {
     setHistory(prev => [result, ...prev].slice(0, 50)); // Keep last 50
   };
 
