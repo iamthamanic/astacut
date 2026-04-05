@@ -1,0 +1,4 @@
+# Generated test/build caches
+.turbo/
+**/.turbo/
+**/.vite/
