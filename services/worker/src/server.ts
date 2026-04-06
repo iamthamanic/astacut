@@ -19,9 +19,7 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 const linkInspectionStore = createLinkInspectionStore({
-  supabaseUrl: process.env.SUPABASE_URL,
-  supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
-  fetcher: globalThis.fetch,
+  connectionString: process.env.POSTGRES_URL,
 });
 
 // Mock data store - Keys are text hashes

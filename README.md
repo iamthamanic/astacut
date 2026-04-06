@@ -128,6 +128,28 @@ pnpm dev
 pnpm test
 ```
 
+## 🐳 Docker
+
+```bash
+# Core stack
+cp .env.docker.example .env
+docker compose up --build -d postgres api
+
+# API health
+curl http://localhost:3333/health
+```
+
+Optionale Profile:
+- `docker compose --profile bot up -d bot`
+- `docker compose --profile clients up mobile-web extension-build`
+- `docker compose --profile ai up -d ollama`
+
+Hinweis:
+- `postgres` + `api` sind echte Runtime-Container.
+- `mobile-web` ist eine Expo-Web-Vorschau.
+- `extension-build` erzeugt das Browser-Extension-Artefakt im Docker-Workflow.
+- `ollama` läuft optional lokal im gleichen Docker-Stack, ist aber im Repo derzeit noch nicht an die Analysepipeline verdrahtet.
+
 ---
 
 ## 📄 Documentation

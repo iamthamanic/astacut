@@ -1,5 +1,6 @@
 -- Initial schema for Astacut
 -- Enable required extensions
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Core claims table

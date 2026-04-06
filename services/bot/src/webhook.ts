@@ -1,10 +1,7 @@
 import { Bot, InlineKeyboard } from 'grammy';
-import { apiClient } from '@astacut/api';
 import { extractDomain, formatScore, getScoreEmoji } from '@astacut/shared';
-
-// Bot Token
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8753336783:AAGBUlwjEyTzcKigYLCFOk5HYe5cNUyb3P0';
-const WEBHOOK_URL = process.env.WEBHOOK_URL || 'https://astacut-api.your-worker.workers.dev/webhook';
+import { botApiClient, BOT_TOKEN } from './runtime';
+import { deleteReplyById } from './telegram';
 
 const bot = new Bot(BOT_TOKEN);
 
@@ -31,7 +28,7 @@ bot.on('message:text', async (ctx) => {
     const loadingMsg = await ctx.reply('🌐 Prüfe Link...');
     
     try {
-      const result = await apiClient.checkLink({ url: text });
+      const result = await botApiClient.checkLink({ url: text });
       const domain = extractDomain(text);
       
       let message = '';
@@ -47,10 +44,10 @@ bot.on('message:text', async (ctx) => {
       message += `*Vertrauens-Score:* ${formatScore(result.domainScore)}\n`;
       message += `\n${result.explanation}`;
       
-      await ctx.deleteMessage(loadingMsg.message_id);
+      await deleteReplyById(ctx, loadingMsg.message_id);
       await ctx.reply(message, { parse_mode: 'Markdown' });
     } catch (error) {
-      await ctx.deleteMessage(loadingMsg.message_id);
+      await deleteReplyById(ctx, loadingMsg.message_id);
       await ctx.reply('❌ Fehler beim Prüfen des Links.');
     }
     return;
@@ -60,7 +57,7 @@ bot.on('message:text', async (ctx) => {
   const loadingMsg = await ctx.reply('🔍 Prüfe Text...');
   
   try {
-    const result = await apiClient.checkText({ text });
+    const result = await botApiClient.checkText({ text });
     const emoji = getScoreEmoji(result.score);
     
     let message = `${emoji} *Vertrauens-Score: ${formatScore(result.score)}*\n\n`;
@@ -69,12 +66,12 @@ bot.on('message:text', async (ctx) => {
     
     if (result.sources.length > 0) {
       message += `*Quellen:*\n`;
-      result.sources.slice(0, 3).forEach(source => {
+      result.sources.slice(0, 3).forEach((source) => {
         message += `• ${source.name}\n`;
       });
     }
     
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply(message, { 
       parse_mode: 'Markdown',
       reply_markup: new InlineKeyboard()
@@ -82,7 +79,7 @@ bot.on('message:text', async (ctx) => {
         .text('👎 Nicht hilfreich', 'feedback:down')
     });
   } catch (error) {
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply('❌ Fehler beim Prüfen. Bitte versuche es später erneut.');
   }
 });

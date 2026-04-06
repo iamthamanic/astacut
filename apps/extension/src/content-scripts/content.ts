@@ -1,8 +1,7 @@
 import { extractDomain, getScoreColor } from '@astacut/shared';
 
-console.log('Astacut content script loaded');
-
-const API_URL = 'http://localhost:3333';
+const API_URL = process.env.ASTACUT_API_URL || 'http://localhost:3333';
+let mounted = false;
 
 // Suspicious domain patterns
 const SUSPICIOUS_DOMAINS = [
@@ -139,34 +138,41 @@ function highlightSuspiciousLinks() {
   });
 }
 
-// Event listeners
-document.addEventListener('mouseover', (e) => {
-  const target = e.target as HTMLElement;
-  const link = target.closest('a');
-  
-  if (link && link.href) {
-    checkLink(link);
+export function mountContentScript() {
+  if (mounted) {
+    return;
   }
-});
 
-document.addEventListener('mouseout', (e) => {
-  const target = e.target as HTMLElement;
-  if (!target.closest('a')) {
-    hideTooltip();
-  }
-});
+  mounted = true;
 
-// Run on page load
-highlightSuspiciousLinks();
+  console.log('Astacut content script loaded');
 
-// Re-run when content changes (SPA support)
-const observer = new MutationObserver(() => {
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target as HTMLElement;
+    const link = target.closest('a');
+    
+    if (link && link.href) {
+      checkLink(link);
+    }
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const target = e.target as HTMLElement;
+    if (!target.closest('a')) {
+      hideTooltip();
+    }
+  });
+
   highlightSuspiciousLinks();
-});
 
-observer.observe(document.body, {
-  childList: true,
-  subtree: true
-});
+  const observer = new MutationObserver(() => {
+    highlightSuspiciousLinks();
+  });
 
-console.log('Astacut: Content script initialized');
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+
+  console.log('Astacut: Content script initialized');
+}

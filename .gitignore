@@ -2,3 +2,10 @@
 .turbo/
 **/.turbo/
 **/.vite/
+**/.expo/
+**/.wxt/
+**/.output/
+apps/mobile/dist/
+services/bot/dist/
+node_modules/
+**/node_modules/

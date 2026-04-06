@@ -1,0 +1,113 @@
+name: astacut
+
+x-node-service: &node-service
+  build:
+    context: .
+    dockerfile: docker/node-workspace.Dockerfile
+  restart: unless-stopped
+  working_dir: /app
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: astacut-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${ASTACUT_POSTGRES_DB:-astacut}
+      POSTGRES_USER: ${ASTACUT_POSTGRES_USER:-astacut}
+      POSTGRES_PASSWORD: ${ASTACUT_POSTGRES_PASSWORD:-astacut}
+    ports:
+      - "${ASTACUT_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - astacut-postgres-data:/var/lib/postgresql/data
+      - ./infra/supabase/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *node-service
+    container_name: astacut-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3333
+      POSTGRES_URL: postgresql://${ASTACUT_POSTGRES_USER:-astacut}:${ASTACUT_POSTGRES_PASSWORD:-astacut}@postgres:5432/${ASTACUT_POSTGRES_DB:-astacut}
+    ports:
+      - "${ASTACUT_API_PORT:-3333}:3333"
+    command: ["pnpm", "--filter", "@astacut/worker", "dev"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3333/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  bot:
+    <<: *node-service
+    container_name: astacut-bot
+    profiles: ["bot"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      ASTACUT_API_URL: http://api:3333
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    command:
+      [
+        "sh",
+        "-lc",
+        "test -n \"$TELEGRAM_BOT_TOKEN\" && pnpm --filter @astacut/bot dev"
+      ]
+
+  mobile-web:
+    <<: *node-service
+    container_name: astacut-mobile-web
+    profiles: ["clients"]
+    working_dir: /app/apps/mobile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      EXPO_PUBLIC_API_URL: http://localhost:${ASTACUT_API_PORT:-3333}
+    ports:
+      - "${ASTACUT_MOBILE_WEB_PORT:-8081}:8081"
+    command:
+      [
+        "sh",
+        "-lc",
+        "pnpm build && node /app/docker/serve-static.mjs dist 8081"
+      ]
+
+  extension-build:
+    <<: *node-service
+    container_name: astacut-extension-build
+    profiles: ["clients"]
+    restart: "no"
+    environment:
+      ASTACUT_API_URL: http://localhost:${ASTACUT_API_PORT:-3333}
+    command: ["pnpm", "--filter", "@astacut/extension", "build"]
+    volumes:
+      - ./apps/extension/.output:/app/apps/extension/.output
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: astacut-ollama
+    profiles: ["ai"]
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    ports:
+      - "${ASTACUT_OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - astacut-ollama-data:/root/.ollama
+
+volumes:
+  astacut-postgres-data:
+  astacut-ollama-data:

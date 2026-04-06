@@ -1,6 +1,7 @@
 name = "astacut-api"
 main = "src/index.ts"
-compatibility_date = "2024-03-14"
+compatibility_date = "2026-04-05"
+compatibility_flags = ["nodejs_compat"]
 
 [env.development]
 vars = { ENVIRONMENT = "development" }
@@ -8,5 +9,5 @@ vars = { ENVIRONMENT = "development" }
 [env.production]
 vars = { ENVIRONMENT = "production" }
 
-# Note: Database setup needed in Cloudflare dashboard
-# For now using in-memory mock data
+# Configure a Hyperdrive binding in the Cloudflare dashboard or wrangler.toml
+# and reference it in Env as HYPERDRIVE. For local Node development, use POSTGRES_URL.

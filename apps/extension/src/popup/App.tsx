@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createRoot } from 'react-dom/client';
 import { apiClient } from '@astacut/api';
 import type { InspectedLinkResult } from '@astacut/shared';
 import { getSocialPlatformLabel, getSocialPostTypeLabel } from '@astacut/shared';
@@ -9,7 +8,7 @@ interface BrowserTabInfo {
   title?: string;
 }
 
-function Popup() {
+export default function Popup() {
   const [pageInfo, setPageInfo] = useState({ url: '', title: '' });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<InspectedLinkResult | null>(null);
@@ -151,15 +150,5 @@ function Popup() {
         Überfahre Links auf Seiten, um Warnungen zu sehen
       </div>
     </div>
-  );
-}
-
-const container = document.getElementById('root');
-if (container) {
-  const root = createRoot(container);
-  root.render(
-    <React.StrictMode>
-      <Popup />
-    </React.StrictMode>
   );
 }

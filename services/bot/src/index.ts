@@ -1,9 +1,7 @@
 import { Bot, Context, InlineKeyboard } from 'grammy';
-import { apiClient } from '@astacut/api';
 import { extractDomain, getScoreColor, formatScore, getScoreEmoji } from '@astacut/shared';
-
-// Bot Token - in production use env var
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8753336783:AAGBUlwjEyTzcKigYLCFOk5HYe5cNUyb3P0';
+import { BOT_TOKEN, botApiClient } from './runtime';
+import { deleteReplyById } from './telegram';
 
 const bot = new Bot(BOT_TOKEN);
 
@@ -52,7 +50,7 @@ async function checkText(ctx: Context, text: string) {
   const loadingMsg = await ctx.reply('🔍 Prüfe Text...');
   
   try {
-    const result = await apiClient.checkText({ text });
+    const result = await botApiClient.checkText({ text });
     
     const emoji = getScoreEmoji(result.score);
     const color = getScoreColor(result.score);
@@ -68,7 +66,7 @@ async function checkText(ctx: Context, text: string) {
       });
     }
     
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply(message, { 
       parse_mode: 'Markdown',
       reply_markup: new InlineKeyboard()
@@ -76,7 +74,7 @@ async function checkText(ctx: Context, text: string) {
         .text('👎 Nicht hilfreich', 'feedback:down')
     });
   } catch (error) {
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply('❌ Fehler beim Prüfen. Bitte versuche es später erneut.');
   }
 }
@@ -85,7 +83,7 @@ async function checkLink(ctx: Context, url: string) {
   const loadingMsg = await ctx.reply('🌐 Prüfe Link...');
   
   try {
-    const result = await apiClient.checkLink({ url });
+    const result = await botApiClient.checkLink({ url });
     const domain = extractDomain(url);
     
     let message = '';
@@ -102,14 +100,14 @@ async function checkLink(ctx: Context, url: string) {
     message += `*Vertrauens-Score:* ${formatScore(result.domainScore)}\n`;
     message += `\n${result.explanation}`;
     
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply(message, { 
       parse_mode: 'Markdown',
       reply_markup: new InlineKeyboard()
         .url('🔗 Seite besuchen', url)
     });
   } catch (error) {
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply('❌ Fehler beim Prüfen des Links.');
   }
 }
@@ -126,7 +124,7 @@ bot.on('message:photo', async (ctx) => {
     // For MVP, return mock result
     // In production: Download image, calculate hash, search database
     
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply(
       '📸 *Bildanalyse*\n\n' +
       'Das Bild wurde analysiert. Keine Manipulationen oder bekannte Fälschungen gefunden.\n\n' +
@@ -134,7 +132,7 @@ bot.on('message:photo', async (ctx) => {
       { parse_mode: 'Markdown' }
     );
   } catch (error) {
-    await ctx.deleteMessage(loadingMsg.message_id);
+    await deleteReplyById(ctx, loadingMsg.message_id);
     await ctx.reply('❌ Fehler beim Analysieren des Bildes.');
   }
 });

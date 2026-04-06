@@ -6,6 +6,13 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "docker:up": "docker compose up -d postgres api",
+    "docker:up:build": "docker compose up --build -d postgres api",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f postgres api",
+    "docker:bot": "docker compose --profile bot up -d bot",
+    "docker:clients": "docker compose --profile clients up mobile-web extension-build",
+    "docker:ollama": "docker compose --profile ai up -d ollama",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

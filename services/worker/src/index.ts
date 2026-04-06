@@ -75,9 +75,8 @@ const MOCK_CLAIMS: Map<string, Claim> = new Map([
 
 export interface Env {
   DB?: D1Database;
-  SUPABASE_URL?: string;
-  SUPABASE_SERVICE_ROLE_KEY?: string;
-  SUPABASE_SECRET_KEY?: string;
+  POSTGRES_URL?: string;
+  HYPERDRIVE?: Hyperdrive;
 }
 
 const fallbackLinkInspectionStore = createLinkInspectionStore();
@@ -210,14 +209,12 @@ async function handleResolveLink(request: Request): Promise<Response> {
 }
 
 function getLinkInspectionStore(env?: Env) {
-  const supabaseUrl = env?.SUPABASE_URL;
-  const supabaseKey = env?.SUPABASE_SERVICE_ROLE_KEY || env?.SUPABASE_SECRET_KEY;
+  const connectionString =
+    env?.HYPERDRIVE?.connectionString || env?.POSTGRES_URL;
 
-  if (supabaseUrl && supabaseKey) {
+  if (connectionString) {
     return createLinkInspectionStore({
-      supabaseUrl,
-      supabaseKey,
-      fetcher: fetch,
+      connectionString,
     });
   }
 
