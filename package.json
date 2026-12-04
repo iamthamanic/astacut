@@ -21,6 +21,8 @@
     "db:seed": "psql $SUPABASE_DB_URL -f infra/supabase/seed.sql"
   },
   "devDependencies": {
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.56.0",
     "turbo": "^2.0.0",
     "typescript": "^5.4.0"
   },

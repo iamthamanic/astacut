@@ -15,7 +15,7 @@ import {
 import type { LinkInspectionStore } from './link-inspection-store';
 
 type PgClient = {
-  connect(): Promise<void>;
+  connect(): Promise<unknown>;
   end(): Promise<void>;
   query<T = unknown>(
     text: string,
