@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="astacut_bg">#0B1220</color>
+    <color name="astacut_surface">#152033</color>
+    <color name="astacut_accent">#3DDC97</color>
+    <color name="astacut_warn">#F4A261</color>
+    <color name="astacut_danger">#E76F51</color>
+    <color name="astacut_text">#F5F7FA</color>
+    <color name="astacut_muted">#9AA7B8</color>
+    <color name="scan_line">#803DDC97</color>
+</resources>
