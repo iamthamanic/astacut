@@ -43,6 +43,11 @@ Install the debug APK:
 ./gradlew :app:installDebug
 ```
 
+**Direct download (prerelease):**  
+https://github.com/iamthamanic/astacut/releases/download/android-spike-debug-v0.1/astacut-android-spike-debug.apk  
+
+CI rebuilds that asset via `.github/workflows/android-spike.yml` (also uploads an Actions artifact named `astacut-android-spike-debug`).
+
 Optional API base URL (emulator loopback to host):
 
 ```bash
