@@ -1,3 +1,7 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
 # Generated test/build caches
 .turbo/
 **/.turbo/
@@ -5,7 +9,36 @@
 **/.expo/
 **/.wxt/
 **/.output/
+**/.cache/
+
+# Build outputs
+dist/
+**/dist/
 apps/mobile/dist/
 services/bot/dist/
-node_modules/
-**/node_modules/
+services/worker/dist/
+packages/*/dist/
+.next/
+**/.next/
+out/
+**/out/
+build/
+**/build/
+
+# Env and secrets
+.env
+.env.*
+!.env*.example
+
+# Logs and OS
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Test / coverage
+coverage/
+**/coverage/
+playwright-report/
+test-results/

@@ -13,16 +13,20 @@ import {
 } from '@astacut/shared';
 import { buildTrustCheck, inspectLink } from './services/link-inspection';
 import { MOCK_DOMAINS } from './services/mock-domains';
-import { createLinkInspectionStore } from './services/link-inspection-store';
+import {
+  createLinkInspectionStore,
+  createLinkInspectionStoreAsync,
+  type LinkInspectionStore,
+} from './services/link-inspection-store';
 
 const app = express();
-app.use(cors());
+// Keep 200 for OPTIONS so CORS preflight matches common client/test expectations
+app.use(cors({ optionsSuccessStatus: 200 }));
 app.use(express.json({ limit: '10mb' }));
-const linkInspectionStore = createLinkInspectionStore({
-  connectionString: process.env.POSTGRES_URL,
-});
 
-// Mock data store - Keys are text hashes
+let linkInspectionStore: LinkInspectionStore = createLinkInspectionStore();
+
+// Mock data store - Keys are text hashes from hashText()
 const MOCK_CLAIMS: Map<string, Claim> = new Map([
   ['00004f9138c7', {
     id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
@@ -180,7 +184,23 @@ app.post('/check-image', (req, res) => {
   res.json(response);
 });
 
-const PORT = Number(process.env.PORT || 3333);
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Astacut API running on http://0.0.0.0:${PORT}`);
+async function start() {
+  try {
+    linkInspectionStore = await createLinkInspectionStoreAsync({
+      connectionString: process.env.POSTGRES_URL,
+    });
+  } catch (error) {
+    console.error('Failed to initialize link inspection store, using memory fallback:', error);
+    linkInspectionStore = createLinkInspectionStore();
+  }
+
+  const PORT = Number(process.env.PORT || 3333);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Astacut API running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+start().catch((error) => {
+  console.error('Failed to start server:', error);
+  process.exit(1);
 });

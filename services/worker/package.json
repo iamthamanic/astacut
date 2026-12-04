@@ -7,9 +7,9 @@
   "scripts": {
     "dev": "tsx src/server.ts",
     "deploy": "wrangler deploy",
-    "build": "esbuild src/index.ts --bundle --format=esm --outfile=dist/index.js --platform=neutral --external:@astacut/shared --main-fields=main,module",
+    "build": "esbuild src/index.ts --bundle --format=esm --outfile=dist/index.js --platform=neutral --external:@astacut/shared --external:pg --main-fields=main,module",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src/",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "test": "vitest run"
   },
   "dependencies": {

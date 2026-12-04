@@ -19,11 +19,15 @@ import {
 } from '@astacut/shared';
 import { inspectLink, buildTrustCheck } from './services/link-inspection';
 import { MOCK_DOMAINS } from './services/mock-domains';
-import { createLinkInspectionStore } from './services/link-inspection-store';
+import {
+  createLinkInspectionStore,
+  createLinkInspectionStoreAsync,
+  type LinkInspectionStore,
+} from './services/link-inspection-store';
 
-// Mock data store (in production this would be D1 database)
+// Mock data store — keys must match hashText() from @astacut/shared
 const MOCK_CLAIMS: Map<string, Claim> = new Map([
-  ['a1b2c3d4e5f6', {
+  ['0000477326e6', {
     id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
     textContent: 'Die Erde ist eine Kugel und nicht flach',
     category: 'science',
@@ -39,7 +43,7 @@ const MOCK_CLAIMS: Map<string, Claim> = new Map([
       publishedAt: '2024-01-01T00:00:00Z'
     }]
   }],
-  ['c3d4e5f6g7h8', {
+  ['0000651376a8', {
     id: 'c3d4e5f6-g7h8-9012-ijkl-mn3456789012',
     textContent: 'Impfungen verursachen Autismus',
     category: 'health',
@@ -55,7 +59,7 @@ const MOCK_CLAIMS: Map<string, Claim> = new Map([
       publishedAt: '2024-01-01T00:00:00Z'
     }]
   }],
-  ['d4e5f6g7h8i9', {
+  ['0000149360fa', {
     id: 'd4e5f6g7-h8i9-0123-jklm-no4567890123',
     textContent: '5G-Technologie verbreitet Viren',
     category: 'technology',
@@ -208,12 +212,12 @@ async function handleResolveLink(request: Request): Promise<Response> {
   }
 }
 
-function getLinkInspectionStore(env?: Env) {
+async function getLinkInspectionStore(env?: Env): Promise<LinkInspectionStore> {
   const connectionString =
     env?.HYPERDRIVE?.connectionString || env?.POSTGRES_URL;
 
   if (connectionString) {
-    return createLinkInspectionStore({
+    return createLinkInspectionStoreAsync({
       connectionString,
     });
   }
@@ -232,7 +236,7 @@ async function handleInspectLink(request: Request, env?: Env): Promise<Response>
     const response = await inspectLink(body.url, {
       domains: MOCK_DOMAINS,
       fetcher: fetch,
-      store: getLinkInspectionStore(env),
+      store: await getLinkInspectionStore(env),
     });
 
     return jsonResponse(response);
