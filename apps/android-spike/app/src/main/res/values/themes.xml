@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AstacutSpike" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/astacut_accent</item>
+        <item name="colorPrimaryVariant">@color/astacut_surface</item>
+        <item name="colorOnPrimary">@color/astacut_bg</item>
+        <item name="android:statusBarColor">@color/astacut_bg</item>
+        <item name="android:navigationBarColor">@color/astacut_bg</item>
+        <item name="android:windowBackground">@color/astacut_bg</item>
+        <item name="android:textColor">@color/astacut_text</item>
+    </style>
+</resources>

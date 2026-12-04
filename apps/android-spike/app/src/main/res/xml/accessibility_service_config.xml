@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  No packageNames filter: we must observe window transitions out of TikTok
+  (launcher / other apps) so the overlay can fail-closed immediately.
+
+  Privacy: FeedWatchAccessibilityService only maps/reads accessibility trees
+  for TikTok packages. For every other package it uses the event package name
+  alone to idle the overlay — no content read.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/accessibility_service_description"
+    android:notificationTimeout="50"
+    android:settingsActivity="com.astacut.spike.ui.MainActivity" />

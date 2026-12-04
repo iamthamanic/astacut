@@ -9,3 +9,10 @@ apps/mobile/dist/
 services/bot/dist/
 node_modules/
 **/node_modules/
+
+# Android spike (apps/android-spike)
+apps/android-spike/local.properties
+apps/android-spike/.gradle/
+apps/android-spike/**/build/
+apps/android-spike/*.iml
+apps/android-spike/.idea/

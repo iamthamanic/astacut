@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Astacut Spike</string>
+    <string name="accessibility_service_description">
+        Astacut watches TikTok feed screens only. When you leave the For You / Following feed
+        (DMs, comments, search, profile, keyboard, other apps), scanning turns off and no text is read.
+        Fail-closed: if unsure, nothing is read.
+    </string>
+    <string name="privacy_note">
+        Privacy: Astacut only reads the visible TikTok feed caption / creator / hashtags while the
+        For You or Following feed is confidently detected. Inbox, DMs, comments, search, profiles,
+        and other apps are never read. A kill switch stops everything immediately.
+    </string>
+    <string name="overlay_channel_name">Astacut scan overlay</string>
+    <string name="overlay_notification_title">Astacut feed scan active</string>
+    <string name="overlay_notification_text">Overlay ready. Scanning only while TikTok feed is detected.</string>
+</resources>
