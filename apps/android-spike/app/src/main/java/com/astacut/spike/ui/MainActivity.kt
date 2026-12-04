@@ -55,11 +55,18 @@ class MainActivity : AppCompatActivity() {
         switchScanning.setOnCheckedChangeListener { _, checked ->
             prefs.scanningEnabled = checked
             prefs.onboardingCompleted = true
+            FeedWatchAccessibilityService.notifyPreferencesChanged()
             if (checked) {
                 OverlayService.ensureStarted(this)
                 statusLine.text = "Scanning armed (fail-closed until TikTok feed is detected)."
             } else {
-                OverlayService.updateFeedState(this, feedActive = false, reason = "kill_switch", badge = null)
+                OverlayService.updateFeedState(
+                    this,
+                    feedActive = false,
+                    reason = "kill_switch",
+                    badge = null,
+                    clearBadge = true,
+                )
                 OverlayService.stop(this)
                 statusLine.text = "Kill switch ON — overlay stopped, nothing is read."
             }
@@ -67,6 +74,7 @@ class MainActivity : AppCompatActivity() {
 
         switchApi.setOnCheckedChangeListener { _, checked ->
             prefs.apiScoringEnabled = checked
+            FeedWatchAccessibilityService.notifyPreferencesChanged()
             statusLine.text = if (checked) {
                 "API scoring enabled (async). Stub still runs first."
             } else {

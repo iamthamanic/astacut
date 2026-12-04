@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Fail-closed feed watcher: only TikTok packages are requested.
-  We never request canRetrieveWindowContent for other apps.
+  No packageNames filter: we must observe window transitions out of TikTok
+  (launcher / other apps) so the overlay can fail-closed immediately.
+
+  Privacy: FeedWatchAccessibilityService only maps/reads accessibility trees
+  for TikTok packages. For every other package it uses the event package name
+  alone to idle the overlay — no content read.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled|typeWindowsChanged"
@@ -10,5 +14,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
     android:notificationTimeout="50"
-    android:packageNames="com.zhiliaoapp.musically,com.ss.android.ugc.aweme"
     android:settingsActivity="com.astacut.spike.ui.MainActivity" />

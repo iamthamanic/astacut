@@ -16,7 +16,7 @@ The Expo app remains the product client; this spike proves the Android overlay +
 ## Features in this spike
 
 - Overlay (`SYSTEM_ALERT_WINDOW`) with animated edge scan line + minimal score badge
-- `AccessibilityService` limited to TikTok packages only
+- `AccessibilityService` observes all window transitions (so leaving TikTok idles the overlay) but **reads content trees only for TikTok packages**
 - Fail-closed feed classifier (`TikTokFeedClassifier`) — unsure ⇒ overlay off, no text read
 - Visible-post text extraction (caption / creator / hashtags) **only** while feed is active
 - Pluggable `ContentScorer`: fast on-device stub (≪ 50 ms target) + optional async `POST /check-text`
@@ -62,11 +62,14 @@ Classifier input is a framework-free `WindowSnapshot` (package + keyboard flag +
 
 Decision order (fail-closed):
 
-1. Kill switch / missing tree / non-TikTok package → **OFF**
-2. Keyboard visible → **OFF**
-3. Strong non-feed signals (selected Inbox, DM list, comments sheet, search, profile, create/live, editable fields) → **OFF**
-4. ≥ 2 positive feed signals (For You / Following / Home selected, like/comment/share rail, video surface) → **ON**
-5. Anything else → **OFF**
+1. Kill switch / missing package → **OFF**
+2. Non-TikTok foreground window → **OFF** (package name only; **no content read**)
+3. Keyboard visible / missing tree → **OFF**
+4. Strong non-feed signals (selected Inbox, DM list, comments sheet, search, profile, create/live, editable fields) → **OFF**
+5. ≥ 2 positive feed signals (For You / Following / Home selected, like/comment/share rail, video surface) → **ON**
+6. Anything else → **OFF**
+
+Stale score callbacks are rejected via a generation counter + fingerprint check so a late stub/API result cannot revive the overlay after idle/kill-switch. The score badge is preserved across content-change events for the same post.
 
 Heuristics live in `TikTokFeedClassifier` and are intentionally easy to retune. Fixtures under `app/src/test/java/.../FixtureTrees.kt` document the expected trees.
 

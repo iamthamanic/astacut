@@ -37,6 +37,7 @@ class OverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var scanLine: ScanLineView? = null
     private var badgeView: TextView? = null
+    private var currentBadge: Badge? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -54,6 +55,7 @@ class OverlayService : Service() {
             ACTION_UPDATE -> {
                 val feedActive = intent.getBooleanExtra(EXTRA_FEED_ACTIVE, false)
                 val reason = intent.getStringExtra(EXTRA_REASON).orEmpty()
+                val clearBadge = intent.getBooleanExtra(EXTRA_CLEAR_BADGE, false)
                 val badge = if (intent.hasExtra(EXTRA_SCORE)) {
                     Badge(
                         score = intent.getIntExtra(EXTRA_SCORE, 50),
@@ -65,7 +67,7 @@ class OverlayService : Service() {
                 } else {
                     null
                 }
-                render(feedActive, reason, badge)
+                render(feedActive, reason, badge, clearBadge)
             }
         }
         return START_STICKY
@@ -117,20 +119,48 @@ class OverlayService : Service() {
         windowManager = null
     }
 
-    private fun render(feedActive: Boolean, reason: String, badge: Badge?) {
+    /**
+     * @param clearBadge when true (or feed inactive), hide the badge.
+     * When feed is active and [badge] is null with clearBadge=false, keep the current badge.
+     */
+    private fun render(feedActive: Boolean, reason: String, badge: Badge?, clearBadge: Boolean) {
         if (!Settings.canDrawOverlays(this)) return
         if (scanLine == null) attachOverlay()
 
         scanLine?.setActive(feedActive)
         val badgeTv = badgeView ?: return
-        if (!feedActive || badge == null) {
+
+        if (!feedActive) {
+            currentBadge = null
             badgeTv.visibility = android.view.View.GONE
             badgeTv.contentDescription = reason
             return
         }
-        badgeTv.visibility = android.view.View.VISIBLE
-        badgeTv.text = "${badge.score}% · ${badge.status} · ${badge.latencyMs}ms"
-        badgeTv.contentDescription = "${badge.explanation} (${badge.source})"
+
+        when {
+            badge != null -> {
+                currentBadge = badge
+                badgeTv.visibility = android.view.View.VISIBLE
+                badgeTv.text = "${badge.score}% · ${badge.status} · ${badge.latencyMs}ms"
+                badgeTv.contentDescription = "${badge.explanation} (${badge.source})"
+            }
+            clearBadge -> {
+                currentBadge = null
+                badgeTv.visibility = android.view.View.GONE
+                badgeTv.contentDescription = reason
+            }
+            currentBadge != null -> {
+                // Preserve existing score for the same visible post.
+                val kept = currentBadge!!
+                badgeTv.visibility = android.view.View.VISIBLE
+                badgeTv.text = "${kept.score}% · ${kept.status} · ${kept.latencyMs}ms"
+                badgeTv.contentDescription = "${kept.explanation} (${kept.source})"
+            }
+            else -> {
+                badgeTv.visibility = android.view.View.GONE
+                badgeTv.contentDescription = reason
+            }
+        }
     }
 
     private fun baseParams(width: Int, height: Int, gravity: Int): WindowManager.LayoutParams {
@@ -191,6 +221,7 @@ class OverlayService : Service() {
         private const val EXTRA_EXPLANATION = "explanation"
         private const val EXTRA_LATENCY = "latency"
         private const val EXTRA_SOURCE = "source"
+        private const val EXTRA_CLEAR_BADGE = "clear_badge"
 
         @Volatile
         private var instance: OverlayService? = null
@@ -213,16 +244,18 @@ class OverlayService : Service() {
             feedActive: Boolean,
             reason: String,
             badge: Badge?,
+            clearBadge: Boolean = badge == null && !feedActive,
         ) {
             val direct = instance
             if (direct != null) {
-                direct.render(feedActive, reason, badge)
+                direct.render(feedActive, reason, badge, clearBadge)
                 return
             }
             val intent = Intent(context, OverlayService::class.java).apply {
                 action = ACTION_UPDATE
                 putExtra(EXTRA_FEED_ACTIVE, feedActive)
                 putExtra(EXTRA_REASON, reason)
+                putExtra(EXTRA_CLEAR_BADGE, clearBadge)
                 if (badge != null) {
                     putExtra(EXTRA_SCORE, badge.score)
                     putExtra(EXTRA_STATUS, badge.status)
